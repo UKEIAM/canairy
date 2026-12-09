@@ -113,6 +113,11 @@ holds 745 (hourly) or 366 (daily) timestamps.
 - Rows come newest first, sorted by datetime across all stations and components (not grouped
   by component).
 - `timespan="all"` on station data returns only the last 12 months.
+- Hourly timestamps mark the **end** of the interval: the row stamped `08:00+01:00` is the hour
+  07:00–08:00. This matches UBA's `date_end`, not its `date_start` (checked against UBA for
+  station `13st` = `DEHH008`, 2026-12-09; values identical hour by hour).
+- Data are near real time: at 10:33 CET the hour 09:00–10:00 was already available for all
+  components (2026-12-09), about one hour ahead of the [UBA API](uba.md#timeliness).
 - Each call sends a single GET; all endpoints answer with a content length.
 - Only dropped connections are retried; the API has no retry statuses. Responses are cached
   for 5 minutes (see [HTTP behaviour](../http.md)).
