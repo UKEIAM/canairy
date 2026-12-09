@@ -78,5 +78,14 @@ Not every station measures every component (e.g. 20 of 28 stations measure ozone
     | `Dateihistorie` | ends with the 2024-01-08 entry | adds "21.09.2026-SK: verlauf_indexwerte entfernt" |
 
     The PDF describes the documented format. `PM1024` replaced `PM10` on 2022-09-16 in both.
+- **Timeliness:** the file is near real time. At 10:50 CET on 2026-12-09 it was stamped 10:00
+  and held the interval 09:00–10:00 for all 28 stations, one hour ahead of the
+  [UBA API](uba.md#timeliness). NO₂ and O₃ values were identical to UBA's for the overlapping
+  hours (checked at 11 stations). PM10 cannot be compared: the file only has the 24-hour
+  moving mean `PM1024`, UBA the hourly mean.
+- **Stations compared with UBA** (2026-12-09): the file lists the 28 current stations, the same
+  28 that have current hourly data in UBA. UBA lists 155 Niedersachsen stations, 117 as active
+  (`active_to` empty); 88 of these have no data at all in UBA and `DENI071` Barbis-Verkehr
+  ended in 2019.
 - **Caching:** the server sends `ETag`/`Last-Modified` but no `Cache-Control`; the cache keeps
   the file for a few minutes (heuristic freshness).

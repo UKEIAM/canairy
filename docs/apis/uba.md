@@ -66,6 +66,25 @@ for s in uba.get_scopes(lang="en").data:
 # ...
 ```
 
+**Pollutants only, and only six with data.** The API has no meteorological data (temperature,
+wind, humidity, …). `get_components()` lists 12 pollutants, but `get_measures_limits()` had
+series for only six of them on 2026-12-09:
+
+| Component | Scopes | Stations |
+|---|---|---|
+| NO2 | `1SMW`, `1SMW_MAX` | 469 |
+| PM10 | `1SMW`, `1SMW_MAX`, `1TMW`, `1TMWGL` | 409–458 |
+| PM2 (PM2.5) | `1SMW`, `1SMW_MAX`, `1TMW`, `1TMWGL` | 385 |
+| O3 | `1SMW`, `1SMW_MAX`, `8SMW`, `8SMW_MAX` | 313 |
+| SO2 | `1SMW`, `1SMW_MAX`, `1TMW` | 151 |
+| CO | `1SMW`, `1SMW_MAX`, `8SMW`, `8SMW_MAX` | 88–116 |
+
+Benzene (`CHB`) and the particulate-matter constituents lead, arsenic, cadmium, nickel and
+benzo(a)pyrene (`PM10PB`, `PM10AS`, `PM10CD`, `PM10NI`, `PM10BAP`) are listed without any data.
+For meteorology, use the state clients: [NRW](nrw.md) (e.g. wind speed and direction),
+[NI](ni.md) (temperature, pressure, wind, humidity, radiation, UV, CO2), and the
+`meteorology` components of [HH](hh.md) and [BE](be.md).
+
 ### Stations
 
 ```python
@@ -80,7 +99,8 @@ running = filter_stations_active(hamburg, "2020-01-01", "2024-12-31")
 
 - `filter_stations_by_network` matches the network by any of its fields, e.g. the state code
   (`"HH"`, case insensitive) or its id.
-- `filter_stations_active` keeps stations active during the whole period.
+- `filter_stations_active` keeps stations active during the whole period, judged by
+  `active_from`/`active_to` only; see [active stations without current data](#timeliness).
 
 ### Data availability
 
@@ -88,6 +108,46 @@ running = filter_stations_active(hamburg, "2020-01-01", "2024-12-31")
 scope × component × station combination in one fast call, which is much cheaper than probing
 `get_measures` per station. Combinations without data are absent (spot-checked against
 `measures`). The [bulk downloader](../downloader.md) uses it to skip empty combinations.
+
+### Timeliness
+
+Hourly values are provisional near-real-time data, delayed by about 1.5 hours. Measured on
+2026-12-09 at 10:33 CET for Hamburg-Sternschanze (`DEHH008`): the newest `1SMW` interval was
+08:00–09:00 for all components, in both `measures` and `measureslimits`. At 10:38 every
+reporting Hamburg station had the same newest interval in `measureslimits`, and Habichtstraße
+(`DEHH068`) confirmed it in `measures` (NO2, PM10, PM2.5). Berlin showed the same at 10:42:
+all 15 stations with current data ended at 09:00, confirmed in `measures` for five of them.
+NRW at 10:48 and Niedersachsen at 10:50 likewise: all 61 and 28 stations with current data
+ended at 09:00. Rolling scopes
+(`8SMW`, `1TMWGL`) end at the same hour; daily scopes (`1TMW`, `*_MAX`) lagged a day further
+(`measureslimits` reported their last start as the previous day 11:00).
+
+The Hamburg, Berlin, [NRW](nrw.md) and [Niedersachsen](ni.md) networks' own APIs had the next hour (09:00–10:00) at the
+same moment, with identical values for the overlapping hours (NRW's rounded to integers), so UBA republishes the state data about an hour
+later. One exception: at Berlin `mc042` the newest UBA hour differed from BLUME's (NO2 32 vs
+35 µg/m³), so provisional values can still change. NRW values below the detection limit (`<10`
+µg/m³ PM10) appear in UBA as the rounded raw value. When
+comparing, match UBA's `date_end` to the [luftmessnetz](hh.md#responses) timestamps, which mark
+the end of the interval. For the latest values of a state, prefer its own client.
+
+!!! warning "Active stations without current data"
+
+    A station listed as active (`active_to` empty) may have no current data. Checked on
+    2026-12-09 (stations with current hourly data / stations UBA lists as active):
+
+    | Network | Current / active | Without current data |
+    |---|---|---|
+    | Hamburg | 11 / 15 | hourly data ended in 2020 (`DEHH033`, `DEHH072`, `DEHH073`), no data (`DEHH057`); some components of `DEHH068` and `DEHH070` ended in 2022 |
+    | Berlin | 15 / 59 | passive-sampler sites and former East Berlin stations ([details](be.md#active-stations-compared-with-uba)) |
+    | NRW | 61 / 193 | mostly passive-sampler sites, whose data UBA does not publish ([details](nrw.md#stations-compared-with-uba)) |
+    | Niedersachsen | 28 / 117 | 88 without any data, 1 ended in 2019; the 28 are exactly the stations in the [LÜN file](ni.md) |
+
+    `filter_stations_active` relies on `active_to` and keeps these stations. To find stations
+    with current values, check `get_measures_limits()` instead.
+
+    `measureslimits` counts rows without a value, too: UBA serves hourly rows for the closed
+    station `DENW259` (`active_to` 2025-12-31) up to the current hour, all `null`, so it looks
+    current. Check for non-null values with `get_measures` when it matters.
 
 ## Findings and limitations
 
