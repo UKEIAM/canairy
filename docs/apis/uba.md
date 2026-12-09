@@ -93,7 +93,9 @@ scope × component × station combination in one fast call, which is much cheape
 
 Hourly values are provisional near-real-time data, delayed by about 1.5 hours. Measured on
 2026-12-09 at 10:33 CET for Hamburg-Sternschanze (`DEHH008`): the newest `1SMW` interval was
-08:00–09:00 for all components, in both `measures` and `measureslimits`. Rolling scopes
+08:00–09:00 for all components, in both `measures` and `measureslimits`. At 10:38 every
+reporting Hamburg station had the same newest interval in `measureslimits`, and Habichtstraße
+(`DEHH068`) confirmed it in `measures` (NO2, PM10, PM2.5). Rolling scopes
 (`8SMW`, `1TMWGL`) end at the same hour; daily scopes (`1TMW`, `*_MAX`) lagged a day further
 (`measureslimits` reported their last start as the previous day 11:00).
 
@@ -101,6 +103,11 @@ The Hamburg network's own API had the next hour (09:00–10:00) at the same mome
 values for the overlapping hours, so UBA republishes the state data about an hour later. When
 comparing, match UBA's `date_end` to the [luftmessnetz](hh.md#responses) timestamps, which mark
 the end of the interval. For the latest values of a state, prefer its own client.
+
+A station listed as active (`active_to` empty) may still have no current data: `measureslimits`
+ended in 2020 for `DEHH033`, `DEHH072` and `DEHH073` and listed nothing for `DEHH057`, and some
+components of `DEHH068`/`DEHH070` ended in 2022. Check `measureslimits` rather than
+`active_to` when looking for current values.
 
 ## Findings and limitations
 
