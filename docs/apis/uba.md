@@ -80,7 +80,8 @@ running = filter_stations_active(hamburg, "2020-01-01", "2024-12-31")
 
 - `filter_stations_by_network` matches the network by any of its fields, e.g. the state code
   (`"HH"`, case insensitive) or its id.
-- `filter_stations_active` keeps stations active during the whole period.
+- `filter_stations_active` keeps stations active during the whole period, judged by
+  `active_from`/`active_to` only; see [active stations without current data](#timeliness).
 
 ### Data availability
 
@@ -104,10 +105,13 @@ values for the overlapping hours, so UBA republishes the state data about an hou
 comparing, match UBA's `date_end` to the [luftmessnetz](hh.md#responses) timestamps, which mark
 the end of the interval. For the latest values of a state, prefer its own client.
 
-A station listed as active (`active_to` empty) may still have no current data: `measureslimits`
-ended in 2020 for `DEHH033`, `DEHH072` and `DEHH073` and listed nothing for `DEHH057`, and some
-components of `DEHH068`/`DEHH070` ended in 2022. Check `measureslimits` rather than
-`active_to` when looking for current values.
+!!! warning "Active stations without current data"
+
+    A station listed as active (`active_to` empty) may have no current data. Among the Hamburg
+    stations on 2026-12-09, the hourly data in `measureslimits` ended in 2020 for `DEHH033`,
+    `DEHH072` and `DEHH073`, `DEHH057` had no entry at all, and some components of `DEHH068`
+    and `DEHH070` ended in 2022. `filter_stations_active` relies on `active_to` and keeps these
+    stations. To find stations with current values, check `get_measures_limits()` instead.
 
 ## Findings and limitations
 
