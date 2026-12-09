@@ -113,13 +113,22 @@ the end of the interval. For the latest values of a state, prefer its own client
 
 !!! warning "Active stations without current data"
 
-    A station listed as active (`active_to` empty) may have no current data. Among the Hamburg
-    stations on 2026-12-09, the hourly data in `measureslimits` ended in 2020 for `DEHH033`,
-    `DEHH072` and `DEHH073`, `DEHH057` had no entry at all, and some components of `DEHH068`
-    and `DEHH070` ended in 2022. In Berlin, 44 of the 59 stations UBA lists as active had no
-    data at all, among them passive-sampler sites and former East Berlin stations
-    ([details](be.md#active-stations-compared-with-uba)); only 15 had current hourly data.
-    `filter_stations_active` relies on `active_to` and keeps these stations. To find stations with current values, check `get_measures_limits()` instead.
+    A station listed as active (`active_to` empty) may have no current data. Checked on
+    2026-12-09 (stations with current hourly data / stations UBA lists as active):
+
+    | Network | Current / active | Without current data |
+    |---|---|---|
+    | Hamburg | 11 / 15 | hourly data ended in 2020 (`DEHH033`, `DEHH072`, `DEHH073`), no data (`DEHH057`); some components of `DEHH068` and `DEHH070` ended in 2022 |
+    | Berlin | 15 / 59 | passive-sampler sites and former East Berlin stations ([details](be.md#active-stations-compared-with-uba)) |
+    | NRW | 61 / 193 | mostly passive-sampler sites, whose data UBA does not publish ([details](nrw.md#stations-compared-with-uba)) |
+    | Niedersachsen | 28 / 117 | 88 without any data, 1 ended in 2019; the 28 are exactly the stations in the [LÜN file](ni.md) |
+
+    `filter_stations_active` relies on `active_to` and keeps these stations. To find stations
+    with current values, check `get_measures_limits()` instead.
+
+    `measureslimits` counts rows without a value, too: UBA serves hourly rows for the closed
+    station `DENW259` (`active_to` 2025-12-31) up to the current hour, all `null`, so it looks
+    current. Check for non-null values with `get_measures` when it matters.
 
 ## Findings and limitations
 

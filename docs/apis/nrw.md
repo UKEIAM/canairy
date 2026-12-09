@@ -133,5 +133,30 @@ maxima), `value`, `raw_value`, `detection_limit`, `below_detection_limit`, `vali
   through unconverted.
 - **Daily hourly maxima:** aggregation 10 ("Stunden-Maximum Tag") is listed in the metadata
   and in station series, but the API has no endpoint for it.
+- **Availability lags:** the last day reported by `get_availability` and by
+  `get_stations(include_components=True)` was 2026-12-02 for all current hourly series on
+  2026-12-09, although `get_hourly` returned data up to the current hour. Do not use these
+  dates to judge whether a series is current.
 - **Caching:** the API sends `Cache-Control: max-age=0`, so nothing is cached. Only dropped
   connections are retried. `gesamtlqindex` with a range can take several seconds.
+
+### Stations compared with UBA
+
+Checked on 2026-12-09. LANUK has no `active` flag; a station counts as current here if one of
+its hourly series reaches the (lagging) availability date 2026-12-02.
+
+- LANUK lists 463 stations, 299 with an EU code; all of these EU codes are in UBA. 62 stations
+  have current hourly series.
+- UBA lists 433 NRW stations, 193 as active (`active_to` empty). 61 have current hourly data,
+  the same stations as in LANUK apart from:
+    - `DENW048` Düsseldorf-Reisholz and `DENW012` Witten-Annen measure only wind speed and
+      direction now, which UBA does not carry (UBA lists them as active, without data).
+    - `DENW259` Mönchengladbach Friedrich-Ebert-Straße: closed (UBA `active_to` 2025-12-31, last
+      LANUK hourly value 2025-12-17), yet UBA still serves hourly rows for it, all `null`, so it
+      looks current in UBA's `measureslimits`.
+- 124 of UBA's 193 active stations have no data at all in UBA. 92 of them have 2026 data in
+  LANUK, almost all from **passive samplers** (monthly and yearly means), which UBA does not
+  publish; the rest ended between 2015 and 2025.
+- 9 active stations have data in UBA that ended in 2022 or in August/September 2026 (temporary
+  sites); LANUK's data run up to a month longer.
+

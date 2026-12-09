@@ -83,5 +83,9 @@ Not every station measures every component (e.g. 20 of 28 stations measure ozone
   [UBA API](uba.md#timeliness). NO₂ and O₃ values were identical to UBA's for the overlapping
   hours (checked at 11 stations). PM10 cannot be compared: the file only has the 24-hour
   moving mean `PM1024`, UBA the hourly mean.
+- **Stations compared with UBA** (2026-12-09): the file lists the 28 current stations, the same
+  28 that have current hourly data in UBA. UBA lists 155 Niedersachsen stations, 117 as active
+  (`active_to` empty); 88 of these have no data at all in UBA and `DENI071` Barbis-Verkehr
+  ended in 2019.
 - **Caching:** the server sends `ETag`/`Last-Modified` but no `Cache-Control`; the cache keeps
   the file for a few minutes (heuristic freshness).
