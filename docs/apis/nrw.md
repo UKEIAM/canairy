@@ -106,7 +106,13 @@ maxima), `value`, `raw_value`, `detection_limit`, `below_detection_limit`, `vali
 - **Detection limit:** values below it come as strings like `"<10"` in `messwert`. They
   become `value=None` and `below_detection_limit=True`; `raw_value` keeps the measured number
   (`rohwert`), and `detection_limit` is the limit (`nwg`, `None` for sums and 8-hour maxima).
+  UBA publishes these hours with the raw value rounded instead (NRW `<10` with
+  `rohwert` 5.602 → UBA PM10 6.0), so data from the two sources differ below the limit.
 - **Missing values** are absent rows, not nulls.
+- **Timeliness:** hourly data are near real time. At 10:48 CET on 2026-12-09 all 60
+  stations with current hourly data (NO₂, PM10, PM2.5, O₃) had the interval 09:00–10:00, one
+  hour ahead of the [UBA API](uba.md#timeliness). UBA's values are NRW's rounded to integers
+  (checked for five stations).
 - **Validation:** `validated` (`freigabe`) is `False` for provisional data. Even 2025 hourly
   data were still provisional in November 2026; yearly means of 2024/2025 were validated.
 - **Row format:** measurement, index and warning endpoints return positional arrays

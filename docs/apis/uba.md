@@ -97,14 +97,16 @@ Hourly values are provisional near-real-time data, delayed by about 1.5 hours. M
 08:00–09:00 for all components, in both `measures` and `measureslimits`. At 10:38 every
 reporting Hamburg station had the same newest interval in `measureslimits`, and Habichtstraße
 (`DEHH068`) confirmed it in `measures` (NO2, PM10, PM2.5). Berlin showed the same at 10:42:
-all 15 stations with current data ended at 09:00, confirmed in `measures` for five of them. Rolling scopes
+all 15 stations with current data ended at 09:00, confirmed in `measures` for five of them.
+NRW at 10:48 likewise: all 61 stations with current data ended at 09:00. Rolling scopes
 (`8SMW`, `1TMWGL`) end at the same hour; daily scopes (`1TMW`, `*_MAX`) lagged a day further
 (`measureslimits` reported their last start as the previous day 11:00).
 
-The Hamburg and Berlin networks' own APIs had the next hour (09:00–10:00) at the same moment,
-with identical values for the overlapping hours, so UBA republishes the state data about an hour
+The Hamburg, Berlin and [NRW](nrw.md) networks' own APIs had the next hour (09:00–10:00) at the
+same moment, with identical values for the overlapping hours (NRW's rounded to integers), so UBA republishes the state data about an hour
 later. One exception: at Berlin `mc042` the newest UBA hour differed from BLUME's (NO2 32 vs
-35 µg/m³), so provisional values can still change. When
+35 µg/m³), so provisional values can still change. NRW values below the detection limit (`<10`
+µg/m³ PM10) appear in UBA as the rounded raw value. When
 comparing, match UBA's `date_end` to the [luftmessnetz](hh.md#responses) timestamps, which mark
 the end of the interval. For the latest values of a state, prefer its own client.
 
