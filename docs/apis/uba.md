@@ -66,6 +66,25 @@ for s in uba.get_scopes(lang="en").data:
 # ...
 ```
 
+**Pollutants only, and only six with data.** The API has no meteorological data (temperature,
+wind, humidity, …). `get_components()` lists 12 pollutants, but `get_measures_limits()` had
+series for only six of them on 2026-12-09:
+
+| Component | Scopes | Stations |
+|---|---|---|
+| NO2 | `1SMW`, `1SMW_MAX` | 469 |
+| PM10 | `1SMW`, `1SMW_MAX`, `1TMW`, `1TMWGL` | 409–458 |
+| PM2 (PM2.5) | `1SMW`, `1SMW_MAX`, `1TMW`, `1TMWGL` | 385 |
+| O3 | `1SMW`, `1SMW_MAX`, `8SMW`, `8SMW_MAX` | 313 |
+| SO2 | `1SMW`, `1SMW_MAX`, `1TMW` | 151 |
+| CO | `1SMW`, `1SMW_MAX`, `8SMW`, `8SMW_MAX` | 88–116 |
+
+Benzene (`CHB`) and the particulate-matter constituents lead, arsenic, cadmium, nickel and
+benzo(a)pyrene (`PM10PB`, `PM10AS`, `PM10CD`, `PM10NI`, `PM10BAP`) are listed without any data.
+For meteorology, use the state clients: [NRW](nrw.md) (e.g. wind speed and direction),
+[NI](ni.md) (temperature, pressure, wind, humidity, radiation, UV, CO2), and the
+`meteorology` components of [HH](hh.md) and [BE](be.md).
+
 ### Stations
 
 ```python
