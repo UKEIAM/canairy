@@ -60,3 +60,28 @@ Station codes look like `mc010` (EU code `DEBE010`).
   answers `[]` instead of an error; `timespan=lastday` returns data.
 - Example row of `components/no2_1h/data`:
   `{"datetime":"2026-11-24T13:00:00+01:00","station":"mc117","core":"no2","component":"no2_1h","period":"1h","value":12.0}`
+- Hourly timestamps mark the **end** of the interval, as in [Hamburg](hh.md#responses), and
+  match UBA's `date_end`. Data are near real time: at 10:42 CET on 2026-12-09 all five checked
+  stations (`mc010`, `mc027`, `mc032`, `mc042`, `mc077`) had the hour 09:00–10:00, one hour ahead
+  of the [UBA API](uba.md#timeliness). Overlapping hours were identical, except the newest UBA
+  hour at `mc042` (NO2 32 vs 35, PM10 11 vs 10 µg/m³): provisional values can still change.
+- `codeEu` is not unique and not always well-formed (2026-12-09): `DEBE126` belongs to `mc221`
+  (active) and `MP584`, `DEBE130` to `MP631` and `MP632` (UBA lists `MP631` Breite Straße as
+  `DEBE129`), and `mc043` has `DEBE35` instead of `DEBE035`. Map stations by `codeEu` with care.
+
+### Active stations compared with UBA
+
+On 2026-12-09, `get_stations()` returned 114 stations, 15 of them `active`. These are the
+continuous stations (`mc*`), and all 15 had current hourly data in UBA. UBA lists 59 of its
+139 Berlin stations as active (`active_to` empty); the 44 extra stations have no data at all in
+UBA's `measureslimits`:
+
+- 28 `MP*` sites (traffic measuring points, probably passive samplers), inactive in BLUME and without
+  `activeComponents`.
+- 11 `zDDR_*` stations (former East Berlin network) and 3 `Dep_*` deposition sites, which BLUME
+  does not list.
+- `DEBE098` Buschkrugallee, `DEBE129` Breite Straße (see `codeEu` above).
+
+For current Berlin data, BLUME's `active` flag is reliable; UBA's `active_to` is not (see the
+[warning](uba.md#timeliness)).
+

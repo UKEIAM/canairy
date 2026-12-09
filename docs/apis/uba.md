@@ -96,12 +96,15 @@ Hourly values are provisional near-real-time data, delayed by about 1.5 hours. M
 2026-12-09 at 10:33 CET for Hamburg-Sternschanze (`DEHH008`): the newest `1SMW` interval was
 08:00–09:00 for all components, in both `measures` and `measureslimits`. At 10:38 every
 reporting Hamburg station had the same newest interval in `measureslimits`, and Habichtstraße
-(`DEHH068`) confirmed it in `measures` (NO2, PM10, PM2.5). Rolling scopes
+(`DEHH068`) confirmed it in `measures` (NO2, PM10, PM2.5). Berlin showed the same at 10:42:
+all 15 stations with current data ended at 09:00, confirmed in `measures` for five of them. Rolling scopes
 (`8SMW`, `1TMWGL`) end at the same hour; daily scopes (`1TMW`, `*_MAX`) lagged a day further
 (`measureslimits` reported their last start as the previous day 11:00).
 
-The Hamburg network's own API had the next hour (09:00–10:00) at the same moment, with identical
-values for the overlapping hours, so UBA republishes the state data about an hour later. When
+The Hamburg and Berlin networks' own APIs had the next hour (09:00–10:00) at the same moment,
+with identical values for the overlapping hours, so UBA republishes the state data about an hour
+later. One exception: at Berlin `mc042` the newest UBA hour differed from BLUME's (NO2 32 vs
+35 µg/m³), so provisional values can still change. When
 comparing, match UBA's `date_end` to the [luftmessnetz](hh.md#responses) timestamps, which mark
 the end of the interval. For the latest values of a state, prefer its own client.
 
@@ -110,8 +113,10 @@ the end of the interval. For the latest values of a state, prefer its own client
     A station listed as active (`active_to` empty) may have no current data. Among the Hamburg
     stations on 2026-12-09, the hourly data in `measureslimits` ended in 2020 for `DEHH033`,
     `DEHH072` and `DEHH073`, `DEHH057` had no entry at all, and some components of `DEHH068`
-    and `DEHH070` ended in 2022. `filter_stations_active` relies on `active_to` and keeps these
-    stations. To find stations with current values, check `get_measures_limits()` instead.
+    and `DEHH070` ended in 2022. In Berlin, 44 of the 59 stations UBA lists as active had no
+    data at all, among them passive-sampler sites and former East Berlin stations
+    ([details](be.md#active-stations-compared-with-uba)); only 15 had current hourly data.
+    `filter_stations_active` relies on `active_to` and keeps these stations. To find stations with current values, check `get_measures_limits()` instead.
 
 ## Findings and limitations
 
