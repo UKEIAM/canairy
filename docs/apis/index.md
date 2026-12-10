@@ -13,6 +13,7 @@ describe the networks `canairy` has a client for:
 | [`canairy.uba`](uba.md) | Umweltbundesamt (federal) | REST JSON, API v4 | All of Germany, from 2016 |
 | [`canairy.hh`](hh.md) | Hamburger Luftmessnetz | REST JSON (luftmessnetz software) | Hamburg, hourly/daily from 2012, monthly from 1984 |
 | [`canairy.be`](be.md) | Berliner Luftgütemessnetz (BLUME) | REST JSON (luftmessnetz software) | Berlin, hourly/daily back to the station start |
+| [`canairy.by`](by.md) | Lufthygienisches Landesüberwachungssystem Bayern (LfU) | static CSV + station pages | Bayern, hourly, last 48 hours only |
 | [`canairy.ni`](ni.md) | Lufthygienisches Überwachungssystem Niedersachsen (LÜN) | documented JSON file | Niedersachsen, hourly, last 30 days only |
 | [`canairy.nrw`](nrw.md) | LANUK Nordrhein-Westfalen | documented REST JSON | NRW, hourly from 2020, daily/monthly/yearly from 2010 |
 
@@ -30,7 +31,7 @@ documented REST API. Most are frontend backends that may change without notice.
 | State | Network | Endpoint type | Base URL | Smoke test |
 |---|---|---|---|---|
 | BW Baden-Württemberg | LUBW | JSON (LUPO frontend backend) | `https://lupo-cloud.de/air-app/` | ✅ live |
-| BY Bayern | LfU / LÜB | static CSV per station × component | `https://www.lfu.bayern.de/_data_extern/luft/immissionsmessungen/csv/` | ✅ live |
+| BY Bayern | LfU / LÜB | static CSV per station × component ([implemented](by.md)) | `https://www.lfu.bayern.de/_data_extern/luft/immissionsmessungen/csv/` | ✅ live |
 | BE Berlin | BLUME | REST JSON, same software as HH ([implemented](be.md)) | `https://luftdaten.berlin.de/api` | ✅ live |
 | BB Brandenburg | LfU BB | CSV export (Liferay portlet), current hour only | `https://luftdaten.brandenburg.de/luftguete?...exportCsv` | ✅ live |
 | HB Bremen | BLUES | CSV export (luftmessnetz frontend, like HH; no `/api`) | `https://bremen.luftmessnetz.de/station/<code>.csv` | ✅ live |
@@ -61,7 +62,7 @@ One client could cover several states:
 
 ## Details per state
 
-States with a client are described on their own pages: [Berlin](be.md), [Hamburg](hh.md),
+States with a client are described on their own pages: [Bayern](by.md), [Berlin](be.md), [Hamburg](hh.md),
 [Niedersachsen](ni.md) and [Nordrhein-Westfalen](nrw.md).
 
 ### Baden-Württemberg (LUBW)
@@ -74,16 +75,6 @@ States with a client are described on their own pages: [Berlin](be.md), [Hamburg
   `*Chart` keys came back empty in the test, and no hourly time series was found yet.
 - `table?component=no2&id=…` returned `{"table":{}}`.
 - Also: UDO (`https://udo.lubw.baden-wuerttemberg.de/public/`), an interactive export UI, linked per component.
-
-### Bayern (LfU)
-
-- Station pages: `https://www.lfu.bayern.de/luft/immissionsmessungen/messwerte/stationen/detail/<station>/<comp>`
-- CSV: `https://www.lfu.bayern.de/_data_extern/luft/immissionsmessungen/csv/csv_<station>_<comp>.csv`
-    - Example `csv_607_130.csv` (component 130 = PM2.5): rows `24.11.2026;13:00;8`, newest first, last 48 h,
-      `;`-separated, no header.
-    - Component codes seen: 130 (PM2.5), 172, 180. The station/component code list still has to be
-      taken from the station index page `…/messwerte/stationen/index.htm`.
-- No JSON API found.
 
 ### Brandenburg (LfU Brandenburg)
 
@@ -202,10 +193,10 @@ States with a client are described on their own pages: [Berlin](be.md), [Hamburg
 
 ## Next candidates
 
-Berlin, Niedersachsen and Nordrhein-Westfalen are done. Of the rest:
+Bayern, Berlin, Niedersachsen and Nordrhein-Westfalen are done. Of the rest:
 
 1. **LUPO** (BW/ST/TH): one client parameterized by app prefix; first find the time-series/CSV
    endpoint (browser DevTools). The current endpoints only give today's and yesterday's summaries.
-2. **MV**, **BY**, **HB**, **RP**, **BB**: CSV-based clients; RP and BB only give recent snapshots,
+2. **MV**, **HB**, **RP**, **BB**: CSV-based clients; RP and BB only give recent snapshots,
    so they need polling.
 3. **HE**, **SN**, **SL**, **SH**: fall back to the UBA API, or invest in DevTools inspection/scraping.

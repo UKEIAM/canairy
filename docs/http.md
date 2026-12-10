@@ -19,6 +19,7 @@ under the current working directory, for as long as the servers allow (RFC 9111)
 |---|---|
 | UBA | 3 hours, measurements included |
 | HH, BE | 5 minutes |
+| BY | a few minutes (CSV files: `ETag`/`Last-Modified` but no `Cache-Control`) |
 | NI | a few minutes (no `Cache-Control`; heuristic freshness from `Last-Modified`) |
 | NRW | not cached (`Cache-Control: max-age=0`) |
 
