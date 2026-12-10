@@ -14,6 +14,7 @@ nav = [
     { "Umweltbundesamt (UBA)" = "apis/uba.md" },
     { "Hamburg (HH)" = "apis/hh.md" },
     { "Berlin (BE)" = "apis/be.md" },
+    { "Bremen (HB)" = "apis/hb.md" },
     { "Niedersachsen (NI)" = "apis/ni.md" },
     { "Nordrhein-Westfalen (NRW)" = "apis/nrw.md" },
   ] },

@@ -13,6 +13,7 @@ describe the networks `canairy` has a client for:
 | [`canairy.uba`](uba.md) | Umweltbundesamt (federal) | REST JSON, API v4 | All of Germany, from 2016 |
 | [`canairy.hh`](hh.md) | Hamburger Luftmessnetz | REST JSON (luftmessnetz software) | Hamburg, hourly/daily from 2012, monthly from 1984 |
 | [`canairy.be`](be.md) | Berliner Luftgütemessnetz (BLUME) | REST JSON (luftmessnetz software) | Berlin, hourly/daily back to the station start |
+| [`canairy.hb`](hb.md) | Bremer Luftüberwachungssystem (BLUES) | CSV export (luftmessnetz frontend) | Bremen, hourly/daily values |
 | [`canairy.ni`](ni.md) | Lufthygienisches Überwachungssystem Niedersachsen (LÜN) | documented JSON file | Niedersachsen, hourly, last 30 days only |
 | [`canairy.nrw`](nrw.md) | LANUK Nordrhein-Westfalen | documented REST JSON | NRW, hourly from 2020, daily/monthly/yearly from 2010 |
 
@@ -33,7 +34,7 @@ documented REST API. Most are frontend backends that may change without notice.
 | BY Bayern | LfU / LÜB | static CSV per station × component | `https://www.lfu.bayern.de/_data_extern/luft/immissionsmessungen/csv/` | ✅ live |
 | BE Berlin | BLUME | REST JSON, same software as HH ([implemented](be.md)) | `https://luftdaten.berlin.de/api` | ✅ live |
 | BB Brandenburg | LfU BB | CSV export (Liferay portlet), current hour only | `https://luftdaten.brandenburg.de/luftguete?...exportCsv` | ✅ live |
-| HB Bremen | BLUES | CSV export (luftmessnetz frontend, like HH; no `/api`) | `https://bremen.luftmessnetz.de/station/<code>.csv` | ✅ live |
+| HB Bremen | BLUES | CSV export (luftmessnetz frontend, like HH; no `/api`) ([implemented](hb.md)) | `https://bremen.luftmessnetz.de/station/<code>.csv` | ✅ live |
 | HH Hamburg | Hamburger Luftmessnetz | REST JSON ([implemented](hh.md)) | `https://hamburg.luftmessnetz.de/api` | ✅ live |
 | HE Hessen | HLNUG | none found; download form behind Friendly Captcha | `https://www.hlnug.de/messwerte/datenportal/` | ❌ |
 | MV Mecklenburg-Vorpommern | LUNG / LUME | CSV download API (hourly) + JSON POST (HTML/Chart.js inside, aggregations) | `https://umweltportal.mv-regierung.de/lung/lume/api/` | ✅ live |
@@ -52,7 +53,7 @@ One client could cover several states:
 
 - **luftmessnetz software** (HH, BE, HB): Hamburg and Berlin expose the same `/api`, and
   `canairy.hh` and `canairy.be` share one implementation. Bremen runs the same frontend but
-  answers `/api/*` with 404, so only its CSV export is available. See
+  answers `/api/*` with 404, so only its CSV export is available (see [Bremen](hb.md)). See
   [Hamburg](hh.md#the-luftmessnetz-software) for the vendor and the stack.
 - **LUPO cloud** (BW, ST, TH): `https://lupo-cloud.de/<prefix>/{stations,station,table}` with
   prefixes `air-app` (BW), `st-air-app` (ST), `th-air-app` (TH). The response shapes differ slightly
@@ -61,7 +62,7 @@ One client could cover several states:
 
 ## Details per state
 
-States with a client are described on their own pages: [Berlin](be.md), [Hamburg](hh.md),
+States with a client are described on their own pages: [Berlin](be.md), [Bremen](hb.md), [Hamburg](hh.md),
 [Niedersachsen](ni.md) and [Nordrhein-Westfalen](nrw.md).
 
 ### Baden-Württemberg (LUBW)
@@ -93,16 +94,6 @@ States with a client are described on their own pages: [Berlin](be.md), [Hamburg
     - latin-1, `;`-separated, quoted, HTML (`<sub>`) inside the column headers, decimal comma.
     - Station names only, no EU codes.
 - No time-series endpoint found within the time box.
-
-### Bremen (BLUES)
-
-- `https://luftmessnetz.bremen.de/` redirects/links to `https://bremen.luftmessnetz.de/` (luftmessnetz frontend).
-- `/api/*` → 404, so there is no JSON API, although it runs the same Faibl software as HH/BE
-  (the API is apparently not enabled for Bremen).
-- CSV per station with a custom range:
-  `https://bremen.luftmessnetz.de/station/DEHB001.csv?group=pollution&period=1h&timespan=custom&start[date]=23.11.2026&start[hour]=14&end[date]=24.11.2026&end[hour]=14`
-    - 4 header rows (station, component, unit, period), then `23.11.2026 14:00;12;21;…`.
-- Stations: DEHB001, 002, 004, 005, 006, 012, 013, 014, 015 (from `/lqi`).
 
 ### Hessen (HLNUG): not found
 
@@ -202,10 +193,10 @@ States with a client are described on their own pages: [Berlin](be.md), [Hamburg
 
 ## Next candidates
 
-Berlin, Niedersachsen and Nordrhein-Westfalen are done. Of the rest:
+Berlin, Bremen, Niedersachsen and Nordrhein-Westfalen are done. Of the rest:
 
 1. **LUPO** (BW/ST/TH): one client parameterized by app prefix; first find the time-series/CSV
    endpoint (browser DevTools). The current endpoints only give today's and yesterday's summaries.
-2. **MV**, **BY**, **HB**, **RP**, **BB**: CSV-based clients; RP and BB only give recent snapshots,
+2. **MV**, **BY**, **RP**, **BB**: CSV-based clients; RP and BB only give recent snapshots,
    so they need polling.
 3. **HE**, **SN**, **SL**, **SH**: fall back to the UBA API, or invest in DevTools inspection/scraping.
