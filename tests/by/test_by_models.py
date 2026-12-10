@@ -46,12 +46,29 @@ def test_missing_marker_is_none():
     assert value.value is None
 
 
-def test_dst_days_parse():
+def test_spring_dst_day_parses():
+    text = "29.03.2026;03:00;5\n29.03.2026;01:00;3\n"
+    values = parse_csv(text, 607, 172)
+    assert [v.datetime.isoformat() for v in values] == [
+        "2026-03-29T03:00:00+02:00",
+        "2026-03-29T01:00:00+01:00",
+    ]
+
+
+def test_repeated_autumn_label_maps_to_distinct_instants():
+    # Newest first: the first of two identical labels is the later hour (CET).
     text = (
-        "25.10.2026;03:00;5\n25.10.2026;02:00;4\n25.10.2026;01:00;3\n"
-        "29.03.2026;03:00;5\n29.03.2026;01:00;3\n"
+        "25.10.2026;03:00;5\n25.10.2026;02:00;4\n25.10.2026;02:00;9\n"
+        "25.10.2026;01:00;3\n"
     )
-    assert len(parse_csv(text, 607, 172)) == 5
+    values = parse_csv(text, 607, 172)
+    assert [v.datetime.isoformat() for v in values] == [
+        "2026-10-25T03:00:00+01:00",
+        "2026-10-25T02:00:00+01:00",
+        "2026-10-25T02:00:00+02:00",
+        "2026-10-25T01:00:00+02:00",
+    ]
+    assert [v.value for v in values] == [5.0, 4.0, 9.0, 3.0]
 
 
 def test_parse_components_includes_current_and_skips_unavailable():

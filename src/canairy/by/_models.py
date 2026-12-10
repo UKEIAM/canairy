@@ -113,8 +113,12 @@ def parse_components(html: str, station: int, current: int) -> list[Component]:
 
 
 def parse_csv(text: str, station: int, component: int) -> list[Value]:
-    """Parse ``dd.mm.yyyy;HH:MM;value`` rows (newest first); ``-`` is missing."""
-    values = []
+    """Parse ``dd.mm.yyyy;HH:MM;value`` rows (newest first); ``-`` is missing.
+
+    On the autumn DST day a local label appears twice. The file is newest first,
+    so the first of two identical labels is the later hour (``fold=1``).
+    """
+    rows = []
     for line in text.splitlines():
         if not line.strip():
             continue
@@ -122,14 +126,16 @@ def parse_csv(text: str, station: int, component: int) -> list[Value]:
         if len(parts) != 3:
             raise ValueError(f"expected CSV rows 'date;time;value', got {line[:60]!r}")
         day, hour, raw = parts
-        values.append(
-            Value(
-                datetime=datetime.strptime(f"{day} {hour}", "%d.%m.%Y %H:%M").replace(
-                    tzinfo=TZ
-                ),
-                station=station,
-                component=component,
-                value=None if raw.strip() == "-" else float(raw),
-            )
+        label = datetime.strptime(f"{day} {hour}", "%d.%m.%Y %H:%M")
+        rows.append((label, None if raw.strip() == "-" else float(raw)))
+    return [
+        Value(
+            datetime=label.replace(
+                tzinfo=TZ, fold=int(i + 1 < len(rows) and rows[i + 1][0] == label)
+            ),
+            station=station,
+            component=component,
+            value=value,
         )
-    return values
+        for i, (label, value) in enumerate(rows)
+    ]

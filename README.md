@@ -313,7 +313,8 @@ A Docker image for the downloader lives in [`downloader/`](https://github.com/UK
 - **BY**
   - Only the last 48 hours are available, newest first; labels mark the **end** of the hour.
     Outside 06–21 h the files are not updated hourly. The time zone of the labels (Berlin
-    local time vs. fixed CET) could not be verified.
+    local time vs. fixed CET) could not be verified; if they are CET, values from late March to
+    late October are one hour off.
 - **NRW**
   - Measurement methods return the intervals that lie completely within
     `[start, end]`, so `end` is effectively exclusive: daily means from

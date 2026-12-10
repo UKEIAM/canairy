@@ -67,15 +67,23 @@ Unavailable components appear as disabled buttons without a code and are skipped
   point, `-` for a missing value, ASCII. Values were integers in all files seen.
 - **Time stamps mark the end of the hour.** Checked against [UBA](uba.md) on 2026-12-10 for
   Burghausen (BY 102, UBA `DEBY012`): NO₂ 47 of 47 and O₃ 46 of 47 values are equal when a BY
-  label `t` is compared with the UBA hour starting at `t − 1 h`. The time zone could not be
-  settled: in winter Berlin time and UBA's fixed CET coincide, and the 48-hour window never
-  contains a DST change while one is being observed. `canairy` attaches Europe/Berlin (as for
-  Bremen, whose labels were verified to be local time) and the DST behaviour is
-  **unverified**.
+  label `t` is compared with the UBA hour starting at `t − 1 h`.
+- **Time zone: unverified, and it matters.** In winter Berlin time and UBA's fixed CET coincide,
+  so the 48-hour window of 2026-12-10 cannot tell them apart; a window from the summer half
+  (a check against UBA, as above) would, and none was possible yet. `canairy` assumes Berlin
+  local time. **If the labels are fixed CET instead, every value from late March to late
+  October is one hour off.** Consequences of the assumption on the DST days:
+    - Autumn: a local label appears twice. The client reads the first of the two identical
+      labels (the file is newest first) as the later hour (`fold=1`), so both rows get distinct
+      instants.
+    - Spring: the label `02:00` does not exist locally. If it ever shows up, the labels are
+      CET and the assumption is wrong; the client does not detect this.
 - **Update window.** The page states "Messergebnisse zwischen 6 und 21 Uhr werden stündlich
   aktualisiert": outside these hours the files are not updated hourly, so the latency at night
   is higher than during the day. It also says unchecked data are shown.
 - **Errors:** an unknown station/component combination answers 404 with an HTML error page
   (`ValueError`); other HTTP errors raise `httpx2.HTTPStatusError`.
 - **Caching:** the CSV files carry `ETag` and `Last-Modified` but no `Cache-Control`, so the
-  cache keeps them for a few minutes (heuristic freshness).
+  cache applies heuristic freshness of 10 % of the file's age since `Last-Modified` (at most a
+  week). A file updated minutes ago is reused for a few minutes; after the nightly pause or for
+  a station that stopped reporting it can be reused for hours or days.
