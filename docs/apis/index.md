@@ -15,6 +15,7 @@ describe the networks `canairy` has a client for:
 | [`canairy.be`](be.md) | Berliner Luftgütemessnetz (BLUME) | REST JSON (luftmessnetz software) | Berlin, hourly/daily back to the station start |
 | [`canairy.by`](by.md) | Lufthygienisches Landesüberwachungssystem Bayern (LfU) | static CSV + station pages | Bayern, hourly, last 48 hours only |
 | [`canairy.hb`](hb.md) | Bremer Luftüberwachungssystem (BLUES) | CSV export (luftmessnetz frontend) | Bremen, hourly/daily values |
+| [`canairy.mv`](mv.md) | LUNG Mecklenburg-Vorpommern (LUME) | CSV download + scraped HTML | Mecklenburg-Vorpommern, hourly values (partly unverified) |
 | [`canairy.ni`](ni.md) | Lufthygienisches Überwachungssystem Niedersachsen (LÜN) | documented JSON file | Niedersachsen, hourly, last 30 days only |
 | [`canairy.nrw`](nrw.md) | LANUK Nordrhein-Westfalen | documented REST JSON | NRW, hourly from 2020, daily/monthly/yearly from 2010 |
 
@@ -38,7 +39,7 @@ documented REST API. Most are frontend backends that may change without notice.
 | HB Bremen | BLUES | CSV export (luftmessnetz frontend, like HH; no `/api`) ([implemented](hb.md)) | `https://bremen.luftmessnetz.de/station/<code>.csv` | ✅ live |
 | HH Hamburg | Hamburger Luftmessnetz | REST JSON ([implemented](hh.md)) | `https://hamburg.luftmessnetz.de/api` | ✅ live |
 | HE Hessen | HLNUG | none found; download form behind Friendly Captcha | `https://www.hlnug.de/messwerte/datenportal/` | ❌ |
-| MV Mecklenburg-Vorpommern | LUNG / LUME | CSV download API (hourly) + JSON POST (HTML/Chart.js inside, aggregations) | `https://umweltportal.mv-regierung.de/lung/lume/api/` | ✅ live |
+| MV Mecklenburg-Vorpommern | LUNG / LUME | CSV download API (hourly) + JSON POST (HTML/Chart.js inside, aggregations) ([implemented](mv.md)) | `https://umweltportal.mv-regierung.de/lung/lume/api/` | ✅ live |
 | NI Niedersachsen | LÜN | **documented** JSON file, 30 days ([implemented](ni.md)) | `https://www.luen-ni.de/json30m.txt` | ✅ live |
 | NW Nordrhein-Westfalen | LANUK | **documented** REST JSON ([implemented](nrw.md)) | `https://luftqualitaet.nrw.de/api/` | ✅ live |
 | RP Rheinland-Pfalz | ZIMEN | JSON index + CSV files (last 8 h) | `https://zimen.webraum.rlp.de/zimen/data.php` | ✅ live |
@@ -63,7 +64,7 @@ One client could cover several states:
 
 ## Details per state
 
-States with a client are described on their own pages: [Bayern](by.md), [Berlin](be.md), [Bremen](hb.md), [Hamburg](hh.md),
+States with a client are described on their own pages: [Bayern](by.md), [Berlin](be.md), [Bremen](hb.md), [Hamburg](hh.md), [Mecklenburg-Vorpommern](mv.md),
 [Niedersachsen](ni.md) and [Nordrhein-Westfalen](nrw.md).
 
 ### Baden-Württemberg (LUBW)
@@ -96,6 +97,8 @@ States with a client are described on their own pages: [Bayern](by.md), [Berlin]
   and watch DevTools → Network for the chart data request.
 
 ### Mecklenburg-Vorpommern (LUNG)
+
+Implemented as [`canairy.mv`](mv.md); these are the survey notes.
 
 - Linked from `https://www.lung.mv-regierung.de/fachinformationen/luft/luftgueteueberwachung/`.
 - Frontend: `https://umweltportal.mv-regierung.de/lung/lume/stationswerte`,
@@ -184,10 +187,10 @@ States with a client are described on their own pages: [Bayern](by.md), [Berlin]
 
 ## Next candidates
 
-Bayern, Berlin, Bremen, Niedersachsen and Nordrhein-Westfalen are done. Of the rest:
+Bayern, Berlin, Bremen, Mecklenburg-Vorpommern, Niedersachsen and Nordrhein-Westfalen are done. Of the rest:
 
 1. **LUPO** (BW/ST/TH): one client parameterized by app prefix; first find the time-series/CSV
    endpoint (browser DevTools). The current endpoints only give today's and yesterday's summaries.
-2. **MV**, **RP**, **BB**: CSV-based clients; RP and BB only give recent snapshots,
+2. **RP**, **BB**: CSV-based clients; RP and BB only give recent snapshots,
    so they need polling.
 3. **HE**, **SN**, **SL**, **SH**: fall back to the UBA API, or invest in DevTools inspection/scraping.

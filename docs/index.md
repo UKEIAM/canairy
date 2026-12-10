@@ -15,6 +15,7 @@ equivalent: it fetches official air-quality measurements and hands them to you a
 | [`canairy.be`](apis/be.md) | Berliner Luftgütemessnetz (BLUME) | Berlin, hourly/daily back to the station start |
 | [`canairy.by`](apis/by.md) | Lufthygienisches Landesüberwachungssystem Bayern (LfU) | Bayern, hourly, last 48 hours only |
 | [`canairy.hb`](apis/hb.md) | Bremer Luftüberwachungssystem (BLUES) | Bremen, hourly/daily values |
+| [`canairy.mv`](apis/mv.md) | LUNG Mecklenburg-Vorpommern (LUME portal) | Mecklenburg-Vorpommern, hourly values |
 | [`canairy.ni`](apis/ni.md) | Lufthygienisches Überwachungssystem Niedersachsen (LÜN) | Niedersachsen, hourly, last 30 days only |
 | [`canairy.nrw`](apis/nrw.md) | LANUK Nordrhein-Westfalen | NRW, hourly from 2020, daily/monthly/yearly from 2010 |
 

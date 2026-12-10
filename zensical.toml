@@ -16,6 +16,7 @@ nav = [
     { "Berlin (BE)" = "apis/be.md" },
     { "Bayern (BY)" = "apis/by.md" },
     { "Bremen (HB)" = "apis/hb.md" },
+    { "Mecklenburg-Vorpommern (MV)" = "apis/mv.md" },
     { "Niedersachsen (NI)" = "apis/ni.md" },
     { "Nordrhein-Westfalen (NRW)" = "apis/nrw.md" },
   ] },

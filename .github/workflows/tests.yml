@@ -42,6 +42,7 @@ jobs:
           --ignore=tests/be/test_be_client.py
           --ignore=tests/hb/test_hb_client.py
           --ignore=tests/by/test_by_client.py
+          --ignore=tests/mv/test_mv_client.py
           --ignore=tests/ni/test_ni_client.py
           --ignore=tests/nrw/test_nrw_client.py
           --ignore-glob='tests/uba/test_get_*.py'
@@ -70,6 +71,7 @@ jobs:
           tests/be/test_be_client.py
           tests/hb/test_hb_client.py
           tests/by/test_by_client.py
+          tests/mv/test_mv_client.py
           tests/ni/test_ni_client.py
           tests/nrw/test_nrw_client.py
           tests/uba/test_get_*.py

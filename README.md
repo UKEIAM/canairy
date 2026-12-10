@@ -26,6 +26,7 @@ Supported data sources:
 | `canairy.be`   | [Berliner Luftgütemessnetz](https://luftdaten.berlin.de) (BLUME, BE)                         | Berlin, hourly/daily back to the station start (1980s/90s) |
 | `canairy.by`   | [Lufthygienisches Landesüberwachungssystem Bayern](https://www.lfu.bayern.de/luft/immissionsmessungen/messwerte/stationen/index.htm) (LfU, BY) | Bayern, hourly, last 48 hours only |
 | `canairy.hb`   | [Bremer Luftüberwachungssystem](https://bremen.luftmessnetz.de) (BLUES, HB)                   | Bremen, hourly/daily values      |
+| `canairy.mv`   | [LUNG Mecklenburg-Vorpommern](https://umweltportal.mv-regierung.de/lung/lume/stationswerte) (LUME, MV) | Mecklenburg-Vorpommern, hourly values |
 | `canairy.ni`   | [Lufthygienisches Überwachungssystem Niedersachsen](https://www.luen-ni.de) (LÜN, NI)         | Niedersachsen, hourly, last 30 days only |
 | `canairy.nrw`  | [LANUK Nordrhein-Westfalen](https://luftqualitaet.nrw.de) (NRW)                               | NRW, hourly from 2020, daily/monthly/yearly from 2010 |
 
@@ -234,6 +235,28 @@ for v in values[:2]:
 `group="meteorology"` selects the weather components (not every station has any),
 `period="24h"` daily values.
 
+### Mecklenburg-Vorpommern (MV)
+
+> **Note:** the MV client was built from responses captured before the portal stopped
+> answering the development machine; parts of it are unverified, see
+> [the documentation](https://ukeiam.github.io/canairy/apis/mv/).
+
+LUNG's LUME portal has no documented API; `canairy.mv` reads its CSV download and scrapes the
+station and component menus:
+
+```python
+from datetime import date
+
+from canairy.mv import MVClient
+
+mv = MVClient()
+mv.get_stations()                  # 16 stations, e.g. 32 Güstrow
+mv.get_components(32)              # PM10, PM2_5, NO2, O3, NO, NOx, WIG (wind), TMP (temperature)
+values = mv.get_hourly(32, "PM2_5", date(2026, 12, 8), date(2026, 12, 10))  # whole days, inclusive
+print(values[0].datetime, values[0].value)
+# 2026-12-08 01:00:00+01:00 7.318
+```
+
 ### Nordrhein-Westfalen (NRW)
 
 NRW publishes a [documented API](https://luftqualitaet.nrw.de/apidoku.php). Stations,
@@ -344,6 +367,11 @@ A Docker image for the downloader lives in [`downloader/`](https://github.com/UK
     counts in fixed CET.
   - The API silently shortens long ranges (365 days hourly, 10 years daily); `canairy`
     requests them window by window.
+- **MV**
+  - Missing values (`-999`) are `None`; if the range reaches today, the padding the server adds
+    for hours not yet measured is dropped. Pace bulk downloads: the host stopped answering after
+    about 25 requests in two minutes. Hours count 1–24 in the API; the time zone of the labels (assumed fixed CET)
+    and start-vs-end semantics are unverified.
 - **NRW**
   - Measurement methods return the intervals that lie completely within
     `[start, end]`, so `end` is effectively exclusive: daily means from
@@ -368,7 +396,7 @@ uv run ruff check src tests
 uv run mypy src
 
 # offline tests only
-uv run pytest --ignore=tests/hh/test_hh_client.py --ignore=tests/be/test_be_client.py --ignore=tests/by/test_by_client.py --ignore=tests/hb/test_hb_client.py --ignore=tests/ni/test_ni_client.py --ignore=tests/nrw/test_nrw_client.py --ignore-glob='tests/uba/test_get_*.py'
+uv run pytest --ignore=tests/hh/test_hh_client.py --ignore=tests/be/test_be_client.py --ignore=tests/by/test_by_client.py --ignore=tests/hb/test_hb_client.py --ignore=tests/mv/test_mv_client.py --ignore=tests/ni/test_ni_client.py --ignore=tests/nrw/test_nrw_client.py --ignore-glob='tests/uba/test_get_*.py'
 ```
 
 ## License
