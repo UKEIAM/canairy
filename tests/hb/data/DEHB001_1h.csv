@@ -1,0 +1,11 @@
+Station;Bremen-Mitte;Bremen-Mitte;Bremen-Mitte;Bremen-Mitte;Bremen-Mitte;Bremen-Mitte;Bremen-Mitte
+Messkomponente;Feinstaub (PM10);Stickstoffdioxid;Stickoxide;Stickstoffmonoxid;Ozon;Schwefeldioxid;Kohlenstoffmonoxid
+Einheit;µg/m³;µg/m³;µg/m³;µg/m³;µg/m³;µg/m³;mg/m³
+Messzeit (Angaben in MESZ bzw. MEZ);Stundenwerte;Stundenwerte;Stundenwerte;Stundenwerte;Stundenwerte;Stundenwerte;Stundenwerte
+
+08.12.2026 14:00;4;20;25;3;25;1;0.3
+08.12.2026 15:00;2;22;26;2;27;1;0.3
+08.12.2026 16:00;2;31;37;3;36;1;0.4
+08.12.2026 17:00;6;31;34;2;37;1;0.4
+08.12.2026 18:00;2;28;32;3;38;1;0.3
+08.12.2026 19:00;2;32;35;2;27;1;0.4
