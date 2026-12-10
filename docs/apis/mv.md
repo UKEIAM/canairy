@@ -39,7 +39,16 @@ print(values[0].datetime, values[0].value)        # 2026-12-08 01:00:00+01:00 7.
 | `MVValue` | `station`, `component`, `datetime`, `value` (`None` if missing) |
 
 `get_hourly` takes whole days, both ends inclusive, and returns rows **oldest first**.
-Ranges longer than `MAX_DAYS` (400) are requested window by window.
+Aware datetimes are reduced to their Berlin calendar day. Ranges longer than `MAX_DAYS` (400)
+are requested window by window. `MVValue.datetime` is the CSV label as an aware datetime and
+is **assumed to mark the end of the hour** (`ZEIT0100` = 01:00 = the hour 00:00–01:00);
+this is unverified, see [Open questions](#open-questions).
+
+!!! warning "Go easy on the server"
+    The host stopped answering the development machine after about 25 requests in two
+    minutes (cause unknown). `canairy`'s default budget is 120 requests per minute per host, so a
+    loop over all 16 stations × 8 components can exceed what MV tolerates. Pace bulk downloads
+    yourself and prefer long ranges (up to 400 days per request) to many short ones.
 
 ## Findings
 
@@ -49,12 +58,13 @@ Ranges longer than `MAX_DAYS` (400) are requested window by window.
 - **Hours count 1–24** (`ZEIT0100` … `ZEIT2400`); `ZEIT2400` is returned as 00:00 of the next
   day. Both dates of a request are whole days: `tst=tsp` returns 24 rows.
 - **Missing values are `-999`** (`value=None`). A range that reaches into the present is padded
-  with `-999` to the end of the day. The client drops the trailing run of missing values, so
-  a real outage at the very end of a range is not reported either.
+  with `-999` to the end of the day. If the requested range reaches today, the client drops the
+  trailing run of missing values (so a real outage at the very end is not reported either); in
+  historical ranges every missing hour is kept as `None`.
 - **Errors are plain text:** HTTP 400 with `Station nicht gefunden`, `Ungültige Komponente`,
   `Startdatum ist größer als Stopdatum`, `Fehlende Parameter` or
-  `Zeitraum zu lang (max. 400 Tage)` raise `ValueError` with that text; HTTP **404**
-  `Keine Daten gefunden` returns `[]`.
+  `Zeitraum zu lang (max. 400 Tage)` raise `ValueError` with that text; HTTP **404** with the
+  body `Keine Daten gefunden` returns `[]`, any other 404 raises `httpx2.HTTPStatusError`.
 - **Range limit:** 400 days inclusive (2025-11-06 to 2026-12-10) were accepted, 405 were
   rejected; the values in between were not probed.
 - **Stations:** the `<select id="stations">` on `/stationswerte` lists 16: Garz (40), Göhlen

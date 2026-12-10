@@ -10,6 +10,7 @@ from ._models import (
     parse_components,
     parse_csv,
     parse_stations,
+    trim_trailing_missing,
 )
 
 __all__ = ["MAX_DAYS", "MVClient"]
@@ -17,6 +18,15 @@ __all__ = ["MAX_DAYS", "MVClient"]
 # The CSV endpoint rejects longer ranges ("Zeitraum zu lang (max. 400 Tage)");
 # 400 days inclusive were accepted.
 MAX_DAYS = 400
+BERLIN = ZoneInfo("Europe/Berlin")
+NO_DATA = "Keine Daten gefunden"
+
+
+def _as_date(d: date) -> date:
+    """Calendar day in Berlin: aware datetimes are converted, naive ones taken as is."""
+    if isinstance(d, datetime):
+        return (d.astimezone(BERLIN) if d.tzinfo else d).date()
+    return d
 
 
 class MVClient:
@@ -39,7 +49,7 @@ class MVClient:
 
     def get_components(self, station: int) -> list[Component]:
         """Components of a station, as listed by the portal's component menu."""
-        today = datetime.now(ZoneInfo("Europe/Berlin")).date()
+        today = datetime.now(BERLIN).date()
         body = {
             "st": str(station),
             "komp": "0",
@@ -47,20 +57,25 @@ class MVClient:
             "tst": (today - timedelta(days=1)).strftime("%d.%m.%Y"),
             "tsp": today.strftime("%d.%m.%Y"),
         }
-        rsp = self._client.post(
-            f"{self.BASE_URL}/api/stationkomponenten", json=body
-        ).raise_for_status()
-        return parse_components(rsp.json())
+        rsp = self._client.post(f"{self.BASE_URL}/api/stationkomponenten", json=body)
+        if rsp.status_code == 400:
+            raise ValueError(rsp.text.strip())
+        components = parse_components(rsp.raise_for_status().json())
+        if not components:
+            raise ValueError(f"no components in the answer for station {station}")
+        return components
 
     def get_hourly(
         self, station: int, component: str, start: date, end: date
     ) -> list[Value]:
         """Hourly values from ``start`` to ``end``, both whole days inclusive.
 
-        Rows come oldest first. A range longer than `MAX_DAYS` is requested in
-        consecutive windows; windows without data are skipped. Hours not yet
-        measured at the end of the range are dropped.
+        Rows come oldest first. Datetimes are reduced to their Berlin calendar
+        day. A range longer than `MAX_DAYS` is requested in consecutive windows;
+        windows without data are skipped. If the range reaches today, the
+        trailing hours that are not available yet are dropped.
         """
+        start, end = _as_date(start), _as_date(end)
         if start > end:
             raise ValueError(f"start ({start}) must be before end ({end})")
         values: list[Value] = []
@@ -69,6 +84,8 @@ class MVClient:
             last = min(first + timedelta(days=MAX_DAYS - 1), end)
             values += self._get_window(station, component, first, last)
             first = last + timedelta(days=1)
+        if end >= datetime.now(BERLIN).date():
+            values = trim_trailing_missing(values)
         return values
 
     def _get_window(
@@ -85,7 +102,7 @@ class MVClient:
         )
         if rsp.status_code == 400:
             raise ValueError(rsp.text.strip())
-        if rsp.status_code == 404:  # "Keine Daten gefunden"
+        if rsp.status_code == 404 and NO_DATA in rsp.text:
             return []
         rsp.raise_for_status()
         return parse_csv(rsp.text)

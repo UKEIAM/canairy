@@ -10,6 +10,7 @@ from canairy.mv._models import (
     parse_components,
     parse_csv,
     parse_stations,
+    trim_trailing_missing,
 )
 
 DATA = Path(__file__).parent / "data"
@@ -59,20 +60,27 @@ def test_hour_24_is_next_day_midnight():
     assert values[1].datetime == datetime(2026, 12, 9, 0, tzinfo=CET)
 
 
-def test_sentinel_inside_series_is_none_trailing_is_dropped():
-    text = (
-        HEADER
-        + row("ZEIT0800", "1.5")
-        + row("ZEIT0900", "-999")
-        + row("ZEIT1000", "2.0")
-        + row("ZEIT1100", "-999")
-        + row("ZEIT1200", "-999")
-    )
-    assert [v.value for v in parse_csv(text)] == [1.5, None, 2.0]
+PADDED = (
+    HEADER
+    + row("ZEIT0800", "1.5")
+    + row("ZEIT0900", "-999")
+    + row("ZEIT1000", "2.0")
+    + row("ZEIT1100", "-999")
+    + row("ZEIT1200", "-999")
+)
 
 
-def test_all_sentinel_returns_empty():
-    assert parse_csv(HEADER + row("ZEIT0100", "-999") + row("ZEIT0200", "-999")) == []
+def test_parse_csv_keeps_missing_values():
+    assert [v.value for v in parse_csv(PADDED)] == [1.5, None, 2.0, None, None]
+
+
+def test_trim_trailing_missing_drops_only_the_trailing_run():
+    assert [v.value for v in trim_trailing_missing(parse_csv(PADDED))] == [1.5, None, 2.0]
+
+
+def test_trim_trailing_missing_all_missing_returns_empty():
+    text = HEADER + row("ZEIT0100", "-999") + row("ZEIT0200", "-999")
+    assert trim_trailing_missing(parse_csv(text)) == []
 
 
 def test_header_only_returns_empty():

@@ -57,7 +57,7 @@ Luftmessnetz (HH Hamburg, BE Berlin) specifics:
 
 MV (Mecklenburg-Vorpommern, LUNG/LUME) specifics (details and open questions in `docs/apis/mv.md`):
 - `MVClient.get_hourly` reads `GET /api/download-stationsdaten?st&komp&tst&tsp` (ISO dates, whole days inclusive, CSV `Stationsname,StationsID,Komponente,Datum,Zeit,Wert`, `ZEIT0100`…`ZEIT2400` = hours 1–24, oldest first), `get_stations` the `<select id="stations">` of `/stationswerte`, `get_components` the `formKomponenten` HTML of `POST /api/stationkomponenten`.
-- `-999` = missing; the trailing run is server padding for the rest of today and is dropped. Errors are plain text: 400 → `ValueError(text)`, 404 "Keine Daten gefunden" → `[]`. Range limit 400 days inclusive → `MAX_DAYS` windows. Not cached (`max-age=0`).
+- `-999` = missing; the trailing run is server padding for the rest of today and is dropped only if the range reaches today (`trim_trailing_missing`, applied once after all windows). `get_hourly` also takes aware datetimes (converted to Berlin days). Errors are plain text: 400 → `ValueError(text)`, 404 with "Keine Daten gefunden" → `[]` (other 404s raise). `get_components` raises `ValueError` on 400 or an empty menu. Range limit 400 days inclusive → `MAX_DAYS` windows. Not cached (`max-age=0`).
 - **Unverified** (host refused connections from 09:10 UTC 2026-12-10 on): time zone of the labels (`CET` fixed offset is assumed, from 24 labels on both DST days), start-vs-end semantics, exact range limit, `komp="0"` in `get_components`. `tests/mv/test_mv_client.py` has a skip marker until it has run once.
 
 NI (Niedersachsen, LÜN) specifics:

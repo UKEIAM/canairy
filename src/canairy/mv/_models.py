@@ -78,7 +78,7 @@ def parse_stations(html: str) -> list[Station]:
 def parse_components(answer: dict[str, Any]) -> list[Component]:
     """Components from the ``formKomponenten`` HTML of a ``stationkomponenten`` answer."""
     parser = _OptionParser()
-    parser.feed(answer["formKomponenten"])
+    parser.feed(answer.get("formKomponenten", ""))
     return [Component(code=v, name=n) for v, n in parser.options if v != "0"]
 
 
@@ -94,9 +94,8 @@ def _timestamp(day: str, zeit: str) -> datetime:
 def parse_csv(text: str) -> list[Value]:
     """Parse the CSV of one station and component (oldest first).
 
-    ``-999`` marks a missing value. A range that reaches into the present is
-    padded with ``-999`` up to the end of the day; that trailing run is dropped
-    because it cannot be told from a real outage at the end.
+    ``-999`` marks a missing value and becomes ``None``. A response holds one
+    series; see `trim_trailing_missing` for the padding of the current day.
     """
     values = []
     for rec in csv.DictReader(io.StringIO(text)):
@@ -109,6 +108,16 @@ def parse_csv(text: str) -> list[Value]:
                 value=None if raw == MISSING else raw,
             )
         )
-    while values and values[-1].value is None:
-        values.pop()
     return values
+
+
+def trim_trailing_missing(values: list[Value]) -> list[Value]:
+    """Drop the trailing run of missing values.
+
+    A range that reaches into the present is padded with ``-999`` up to the end of
+    the day, which cannot be told from a real outage at the end.
+    """
+    end = len(values)
+    while end and values[end - 1].value is None:
+        end -= 1
+    return values[:end]

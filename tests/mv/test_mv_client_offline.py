@@ -1,6 +1,7 @@
 import json
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import httpx2
 import pytest
@@ -140,3 +141,97 @@ def test_get_components_posts_json():
     assert body["st"] == "32" and set(body) == {"st", "komp", "unit", "tst", "tsp"}
     assert "PM2_5" in {c.code for c in components}
     assert all(isinstance(c, MVComponent) for c in components)
+
+
+def padded_csv(request: httpx2.Request, missing_from_hour: int) -> httpx2.Response:
+    """Like `day_csv`, but the last day has `-999` from ``missing_from_hour`` on."""
+    p = request.url.params
+    day, last = date.fromisoformat(p["tst"]), date.fromisoformat(p["tsp"])
+    lines = []
+    while day <= last:
+        for h in range(1, 25):
+            wert = "-999" if day == last and h >= missing_from_hour else "1.5"
+            lines.append(f"Güstrow,32,PM2_5,{day},ZEIT{h:02d}00,{wert}")
+        day += timedelta(days=1)
+    return httpx2.Response(200, content=(HEADER + "\n".join(lines) + "\n").encode())
+
+
+def test_outage_at_the_end_of_an_earlier_window_is_kept():
+    def handler(request):
+        if request.url.params["tsp"] == "2026-02-04":
+            return padded_csv(request, 18)
+        return day_csv(request)
+
+    values = make_client(handler).get_hourly(
+        32, "PM2_5", date(2025, 1, 1), date(2026, 12, 10)
+    )
+    assert len(values) == ((date(2026, 12, 10) - date(2025, 1, 1)).days + 1) * 24
+    # ZEIT2400 belongs to the next calendar day, so hours 18..23 fall on the 4th.
+    assert [v.value for v in values if v.datetime.date() == date(2026, 2, 4)].count(None) == 6
+
+
+def test_historical_range_keeps_a_trailing_outage():
+    values = make_client(lambda r: padded_csv(r, 20)).get_hourly(
+        32, "PM2_5", date(2024, 1, 30), date(2024, 1, 31)
+    )
+    assert len(values) == 48 and values[-1].value is None
+
+
+def test_padding_is_trimmed_when_the_range_reaches_today():
+    today = datetime.now(ZoneInfo("Europe/Berlin")).date()
+    values = make_client(lambda r: padded_csv(r, 13)).get_hourly(
+        32, "PM2_5", today - timedelta(days=1), today
+    )
+    assert len(values) == 24 + 12 and values[-1].value == 1.5
+
+
+def test_aware_datetimes_are_converted_to_berlin_days():
+    requests = []
+
+    def handler(request):
+        requests.append(request)
+        return day_csv(request)
+
+    make_client(handler).get_hourly(
+        32,
+        "PM2_5",
+        datetime(2026, 12, 8, 23, 30, tzinfo=UTC),  # 00:30 on the 9th in Berlin
+        datetime(2026, 12, 10, 12, tzinfo=UTC),
+    )
+    assert dict(requests[0].url.params)["tst"] == "2026-12-09"
+    assert dict(requests[0].url.params)["tsp"] == "2026-12-10"
+
+
+def test_mixed_date_and_naive_datetime_arguments():
+    requests = []
+
+    def handler(request):
+        requests.append(request)
+        return day_csv(request)
+
+    make_client(handler).get_hourly(
+        32, "PM2_5", datetime(2026, 12, 8, 15), date(2026, 12, 10)
+    )
+    assert dict(requests[0].url.params)["tst"] == "2026-12-08"
+
+
+def test_404_without_the_no_data_text_raises():
+    client = make_client(lambda r: httpx2.Response(404, content=b"<html>Not Found</html>"))
+    with pytest.raises(httpx2.HTTPStatusError):
+        client.get_hourly(32, "PM2_5", date(2026, 12, 8), date(2026, 12, 9))
+
+
+def test_get_components_400_raises_value_error():
+    client = make_client(lambda r: httpx2.Response(400, content="Ungültige Komponente".encode()))
+    with pytest.raises(ValueError, match="Komponente"):
+        client.get_components(32)
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [{"status": "OK"}, {"status": "OK", "formKomponenten": "<select></select>"}],
+)
+def test_get_components_without_components_raises(answer):
+    client = make_client(lambda r: httpx2.Response(200, json=answer))
+    with pytest.raises(ValueError, match="999"):
+        client.get_components(999)

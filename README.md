@@ -314,8 +314,9 @@ A Docker image for the downloader lives in [`downloader/`](https://github.com/UK
     history (`NIValue.air_quality`), the other only the current index. The
     client reads both.
 - **MV**
-  - Missing values (`-999`) are `None`; the padding the server adds for hours not yet measured is
-    dropped. Hours count 1–24 in the API; the time zone of the labels (assumed fixed CET)
+  - Missing values (`-999`) are `None`; if the range reaches today, the padding the server adds
+    for hours not yet measured is dropped. Pace bulk downloads: the host stopped answering after
+    about 25 requests in two minutes. Hours count 1–24 in the API; the time zone of the labels (assumed fixed CET)
     and start-vs-end semantics are unverified.
 - **NRW**
   - Measurement methods return the intervals that lie completely within
