@@ -13,6 +13,7 @@ equivalent: it fetches official air-quality measurements and hands them to you a
 | [`canairy.uba`](apis/uba.md) | Umweltbundesamt (UBA), air-data API v4 | All of Germany, from 2016 |
 | [`canairy.hh`](apis/hh.md) | Hamburger Luftmessnetz | Hamburg, hourly/daily from 2012, monthly from 1984 |
 | [`canairy.be`](apis/be.md) | Berliner Luftgütemessnetz (BLUME) | Berlin, hourly/daily back to the station start |
+| [`canairy.by`](apis/by.md) | Lufthygienisches Landesüberwachungssystem Bayern (LfU) | Bayern, hourly, last 48 hours only |
 | [`canairy.hb`](apis/hb.md) | Bremer Luftüberwachungssystem (BLUES) | Bremen, hourly/daily values |
 | [`canairy.ni`](apis/ni.md) | Lufthygienisches Überwachungssystem Niedersachsen (LÜN) | Niedersachsen, hourly, last 30 days only |
 | [`canairy.nrw`](apis/nrw.md) | LANUK Nordrhein-Westfalen | NRW, hourly from 2020, daily/monthly/yearly from 2010 |

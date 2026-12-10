@@ -8,6 +8,7 @@ Python library (`canairy`, src layout) wrapping public air-quality APIs, plus a 
 
 - `canairy.hh` — Hamburg, Hamburger Luftmessnetz (`https://hamburg.luftmessnetz.de/api`)
 - `canairy.be` — Berlin, Berliner Luftgütemessnetz BLUME (`https://luftdaten.berlin.de/api`); same software and API as HH
+- `canairy.by` — Bayern, LfU (`https://www.lfu.bayern.de`); no API: scraped station pages plus one CSV per station × component (last 48 h)
 - `canairy.hb` — Bremen, BLUES (`https://bremen.luftmessnetz.de`); luftmessnetz frontend without the JSON API, CSV export only
 - `canairy.ni` — Niedersachsen, LÜN (`https://www.luen-ni.de/json30m.txt`); a single documented JSON file, not a queryable API
 - `canairy.nrw` — Nordrhein-Westfalen, LANUK (`https://luftqualitaet.nrw.de/api`), documented at `https://luftqualitaet.nrw.de/apidoku.php`
@@ -22,7 +23,7 @@ Dependencies are managed with `uv` (`uv.lock` is committed; dev tools are in the
 ```sh
 uv sync                                   # install incl. dev group
 uv run pytest                             # all tests, incl. live API integration tests
-uv run pytest --ignore=tests/hh/test_hh_client.py --ignore=tests/be/test_be_client.py --ignore=tests/hb/test_hb_client.py --ignore=tests/ni/test_ni_client.py --ignore=tests/nrw/test_nrw_client.py --ignore-glob='tests/uba/test_get_*.py'  # offline only
+uv run pytest --ignore=tests/hh/test_hh_client.py --ignore=tests/be/test_be_client.py --ignore=tests/by/test_by_client.py --ignore=tests/hb/test_hb_client.py --ignore=tests/ni/test_ni_client.py --ignore=tests/nrw/test_nrw_client.py --ignore-glob='tests/uba/test_get_*.py'  # offline only
 uv run pytest tests/uba/test_get_measures.py::<name>  # single test
 uv run coverage run -m pytest && uv run coverage report  # tests with coverage (config in pyproject.toml)
 uv run ruff check src tests               # lint
@@ -30,7 +31,7 @@ uv run mypy src                           # type check (pydantic mypy plugin ena
 uv run aq-downloader <outpath> -y 2016    # bulk UBA download CLI
 ```
 
-Tests in `tests/hh/test_hh_client.py`, `tests/be/test_be_client.py`, `tests/hb/test_hb_client.py`, `tests/ni/test_ni_client.py`, `tests/nrw/test_nrw_client.py` and `tests/uba/test_get_*.py` are integration tests against the real APIs (network required, subject to rate limits/caching). `tests/test_http.py`, `tests/uba/test_client.py`, `tests/uba/test_measures_limits.py`, `tests/scripts/`, `tests/ni/test_ni_models.py`, `tests/nrw/test_nrw_models.py` and `tests/hb/test_hb_models.py`, `tests/hb/test_hb_client_offline.py`, `tests/hb/test_hb_split.py` and `tests/luftmessnetz/test_*.py` are offline; `tests/uba/test_utils.py` is not run by the integration job but its station-filter tests do hit the live API.
+Tests in `tests/hh/test_hh_client.py`, `tests/be/test_be_client.py`, `tests/by/test_by_client.py`, `tests/hb/test_hb_client.py`, `tests/ni/test_ni_client.py`, `tests/nrw/test_nrw_client.py` and `tests/uba/test_get_*.py` are integration tests against the real APIs (network required, subject to rate limits/caching). `tests/test_http.py`, `tests/uba/test_client.py`, `tests/uba/test_measures_limits.py`, `tests/scripts/`, `tests/ni/test_ni_models.py`, `tests/nrw/test_nrw_models.py`, `tests/by/test_by_models.py`, `tests/by/test_by_client_offline.py`, `tests/hb/test_hb_models.py`, `tests/hb/test_hb_client_offline.py`, `tests/hb/test_hb_split.py` and `tests/luftmessnetz/test_*.py` are offline; `tests/uba/test_utils.py` is not run by the integration job but its station-filter tests do hit the live API.
 
 ## Architecture
 
@@ -54,6 +55,10 @@ Luftmessnetz (HH Hamburg, BE Berlin) specifics:
 - HH: hourly/daily data start 2012-01-01; `*_1m` monthly means go back to 1984. `timespan="all"` on station data returns only the last 12 months.
 - BE: hourly/daily data go back to the station start (e.g. 1995 for `mc174`); `timespan="all"` with `period=1h` returned only the last month. BE has an extra period `12mg` (12-month moving mean, monthly rows, from 2019-01, not truncated) and station group `suburb`. Some BE stations (virtual `vir-*`, internal `*-vgl`, `fub-ifm`, `mw088`) have null `codeEu`/`address`/`lat`/`lng`/`url`, hence the optional fields on `Station`.
 - `aqi.py` contains static German AQI bins/thresholds/ratings, not API calls.
+
+BY (Bayern, LfU) specifics:
+- `BYClient` (`canairy/by/`) scrapes and reads static files; details in `docs/apis/by.md`. `get_stations` reads the `<area id=… title="Name|Luftgüteklasse">` map on `…/stationen/index.htm`; `get_components` the `cmp_btn_nav` buttons of `…/stationen/detail/<id>` (redirects to the first component; disabled spans = not measured); `get_values` `…/csv/csv_<station>_<component>.csv`.
+- Component codes: 130 PM2.5, 132 PM10, 172 NO2, 180 O3. CSV: no header, `dd.mm.yyyy;HH:MM;value`, newest first, last 48 h, `-` = missing. Labels mark the **end** of the hour (checked against UBA); the time zone (Berlin local vs. fixed CET) is unverified (needs a 48 h window in summer; if CET, all summer values are 1 h off), `TZ` in `_models.py` is Berlin; the repeated autumn label is the later hour (+01:00) on its first (newest) occurrence. Returned datetimes have **fixed offsets** (`timezone(...)`), not `ZoneInfo`, because same-zone datetimes compare and hash by wall clock and ignore `fold`. 404 (HTML) = combination does not exist → `ValueError`. No `Cache-Control`, heuristic caching.
 
 HB (Bremen, BLUES) specifics:
 - `HBClient` (`canairy/hb/`) scrapes: `get_stations` reads the `var stations = [...]` JSON in `/lqi`, `get_data` the CSV export `/station/<code>.csv` (`group=pollution|meteorology`, `period=1h|24h`, `timespan=custom`, `start[date]`/`start[hour]`/`end[date]`/`end[hour]`, whole hours, `end` inclusive). Details in `docs/apis/hb.md`.

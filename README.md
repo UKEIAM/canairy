@@ -24,6 +24,7 @@ Supported data sources:
 | `canairy.uba`  | [Umweltbundesamt](https://luftdaten.umweltbundesamt.de) (UBA), air-data API v4                | All of Germany, from 2016        |
 | `canairy.hh`   | [Hamburger Luftmessnetz](https://hamburg.luftmessnetz.de) (HH)                                | Hamburg, hourly/daily from 2012, monthly from 1984 |
 | `canairy.be`   | [Berliner Luftgütemessnetz](https://luftdaten.berlin.de) (BLUME, BE)                         | Berlin, hourly/daily back to the station start (1980s/90s) |
+| `canairy.by`   | [Lufthygienisches Landesüberwachungssystem Bayern](https://www.lfu.bayern.de/luft/immissionsmessungen/messwerte/stationen/index.htm) (LfU, BY) | Bayern, hourly, last 48 hours only |
 | `canairy.hb`   | [Bremer Luftüberwachungssystem](https://bremen.luftmessnetz.de) (BLUES, HB)                   | Bremen, hourly/daily values      |
 | `canairy.ni`   | [Lufthygienisches Überwachungssystem Niedersachsen](https://www.luen-ni.de) (LÜN, NI)         | Niedersachsen, hourly, last 30 days only |
 | `canairy.nrw`  | [LANUK Nordrhein-Westfalen](https://luftqualitaet.nrw.de) (NRW)                               | NRW, hourly from 2020, daily/monthly/yearly from 2010 |
@@ -192,6 +193,25 @@ for v in no2.values[-2:]:
 Each `NISeries` holds 720 hourly `NIValue`s, oldest first. `PM1024` is PM10 as a
 moving 24-hour mean, `CO` an 8-hour mean; see `NIComponent.averaging`.
 
+### Bayern (BY)
+
+Bayern has no API. `canairy.by` scrapes the station pages and reads one CSV file per station
+and component, which holds only the **last 48 hours**:
+
+```python
+from canairy.by import BYClient
+
+by = BYClient()
+by.get_stations()                  # 53 stations, e.g. 607 Kleinwallstadt, Hofstetter Straße
+by.get_components(607)             # 130 PM2.5, 172 NO2, 180 O3 (132 is PM10)
+for v in by.get_values(607, 172)[:2]:    # newest first
+    print(v.datetime, v.value)
+# 2026-12-10 10:00:00+01:00 15.0
+# 2026-12-10 09:00:00+01:00 20.0
+```
+
+Poll at least every two days to build longer series.
+
 ### Bremen (HB)
 
 Bremen runs the luftmessnetz software without its JSON API; `canairy.hb` reads the CSV
@@ -313,6 +333,11 @@ A Docker image for the downloader lives in [`downloader/`](https://github.com/UK
   - LÜN alternates between two file formats; one also carries the hourly index
     history (`NIValue.air_quality`), the other only the current index. The
     client reads both.
+- **BY**
+  - Only the last 48 hours are available, newest first; labels mark the **end** of the hour.
+    Outside 06–21 h the files are not updated hourly. The time zone of the labels (Berlin
+    local time vs. fixed CET) could not be verified; if they are CET, values from late March to
+    late October are one hour off.
 - **HB**
   - Hourly timestamps mark the **end** of the hour and are Berlin local time. On the autumn
     DST day the `02:00` row is empty (`value=None`) and one further hour is absent. UBA
@@ -343,7 +368,7 @@ uv run ruff check src tests
 uv run mypy src
 
 # offline tests only
-uv run pytest --ignore=tests/hh/test_hh_client.py --ignore=tests/be/test_be_client.py --ignore=tests/hb/test_hb_client.py --ignore=tests/ni/test_ni_client.py --ignore=tests/nrw/test_nrw_client.py --ignore-glob='tests/uba/test_get_*.py'
+uv run pytest --ignore=tests/hh/test_hh_client.py --ignore=tests/be/test_be_client.py --ignore=tests/by/test_by_client.py --ignore=tests/hb/test_hb_client.py --ignore=tests/ni/test_ni_client.py --ignore=tests/nrw/test_nrw_client.py --ignore-glob='tests/uba/test_get_*.py'
 ```
 
 ## License
