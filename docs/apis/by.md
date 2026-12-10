@@ -1,0 +1,81 @@
+# Bayern (BY)
+
+| | |
+|---|---|
+| Module | `canairy.by` (`BYClient`) |
+| Network | [Lufthygienisches Landesüberwachungssystem Bayern](https://www.lfu.bayern.de/luft/immissionsmessungen/messwerte/stationen/index.htm) (LÜB), Bayerisches Landesamt für Umwelt (LfU) |
+| Source | static CSV files per station × component, plus the public station pages |
+| Coverage | 53 stations, hourly values of the **last 48 hours only** |
+
+Bayern has no API. The LfU publishes one CSV file per station and component with the last
+48 hourly means, and the station pages list which components a station measures.
+`BYClient` scrapes the station list and component navigation from the pages and reads the
+CSV files.
+
+## Usage
+
+```python
+from canairy.by import BYClient
+
+by = BYClient()
+stations = by.get_stations()                  # 53 stations
+print(stations[0])                            # id=116 name='Andechs, Rothenfeld'
+
+for c in by.get_components(607):              # Kleinwallstadt, Hofstetter Straße
+    print(c.code, c.name)
+# 130 Feinstaub PM2,5
+# 172 Stickstoffdioxid NO2
+# 180 Ozon O3
+
+values = by.get_values(607, 172)              # newest first, last 48 hours
+print(values[0].datetime, values[0].value)    # 2026-12-10 10:00:00+01:00 15.0
+```
+
+| Model | Content |
+|---|---|
+| `BYStation` | `id` (the station number, e.g. 607), `name` (`"Burghausen, Marktler Straße"`) |
+| `BYComponent` | `code` (130 …), `name` (German, with the formula: `Stickstoffdioxid NO2`) |
+| `BYValue` | `datetime`, `station`, `component`, `value` (`None` if missing) |
+
+`get_values` raises `ValueError` if the station does not measure the component (the server
+answers 404 with an HTML page).
+
+### Components
+
+The codes are the same at all stations (checked on all 53 station pages):
+
+| Code | Component |
+|---|---|
+| 130 | PM2.5 |
+| 132 | PM10 |
+| 172 | NO₂ |
+| 180 | O₃ |
+
+Not every station measures all four: 9 stations have four, 22 three, 18 two and 4 one.
+Unavailable components appear as disabled buttons without a code and are skipped.
+
+## Findings and limitations
+
+- **48 hours only.** Poll at least every two days to build longer series.
+- **No metadata** beyond id and name. The map on the index page uses pixel coordinates, not
+  geographic ones, and the station pages offer no EU code, so stations cannot be matched to
+  UBA by code; match them by name (for example `Burghausen, Marktler Straße` is UBA
+  `DEBY012` Burghausen/Marktler Straße).
+- **Station pages redirect** (`…/detail/607` → `…/detail/607/172`) to the first available
+  component; `get_components` follows the redirect and reads the current component from the URL.
+- **CSV layout:** no header, rows `10.12.2026;09:00;9`, **newest first**, `;`-separated, decimal
+  point, `-` for a missing value, ASCII. Values were integers in all files seen.
+- **Time stamps mark the end of the hour.** Checked against [UBA](uba.md) on 2026-12-10 for
+  Burghausen (BY 102, UBA `DEBY012`): NO₂ 47 of 47 and O₃ 46 of 47 values are equal when a BY
+  label `t` is compared with the UBA hour starting at `t − 1 h`. The time zone could not be
+  settled: in winter Berlin time and UBA's fixed CET coincide, and the 48-hour window never
+  contains a DST change while one is being observed. `canairy` attaches Europe/Berlin (as for
+  Bremen, whose labels were verified to be local time) and the DST behaviour is
+  **unverified**.
+- **Update window.** The page states "Messergebnisse zwischen 6 und 21 Uhr werden stündlich
+  aktualisiert": outside these hours the files are not updated hourly, so the latency at night
+  is higher than during the day. It also says unchecked data are shown.
+- **Errors:** an unknown station/component combination answers 404 with an HTML error page
+  (`ValueError`); other HTTP errors raise `httpx2.HTTPStatusError`.
+- **Caching:** the CSV files carry `ETag` and `Last-Modified` but no `Cache-Control`, so the
+  cache keeps them for a few minutes (heuristic freshness).
