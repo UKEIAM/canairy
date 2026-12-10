@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import ClassVar
 
 from .._http import build_client
@@ -15,11 +15,42 @@ from ._models import (
 __all__ = ["HBClient"]
 
 
+# The API moves a custom ``start`` forward to ``end - limit`` (measured on
+# 2026-12-10, no hint in the response). 1h: end - 365 days; 24h: end - 10
+# calendar years, for which 3650 days is a safe lower bound.
+RANGE_LIMITS: dict[HBPeriod, timedelta] = {
+    "1h": timedelta(days=365),
+    "24h": timedelta(days=3650),
+}
+_STEPS: dict[HBPeriod, timedelta] = {"1h": timedelta(hours=1), "24h": timedelta(days=1)}
+
+
+def split_range(
+    start: datetime, end: datetime, period: HBPeriod
+) -> list[tuple[datetime, datetime]]:
+    """Split [start, end] into windows the API returns without truncation.
+
+    Both ends of a request are inclusive, so consecutive windows are one row
+    apart and do not overlap. Windows are oldest first, on naive wall-clock time.
+    """
+    limit, step = RANGE_LIMITS[period], _STEPS[period]
+    windows = []
+    while end - start > limit:
+        windows.append((start, start + limit))
+        start += limit + step
+    windows.append((start, end))
+    return windows
+
+
 def _naive_berlin(dt: datetime) -> datetime:
     """Naive Berlin wall-clock time; naive input is taken as Berlin time."""
     if dt.tzinfo is not None:
         dt = dt.astimezone(BERLIN).replace(tzinfo=None)
     return dt
+
+
+def _floor_hour(dt: datetime) -> datetime:
+    return dt.replace(minute=0, second=0, microsecond=0)
 
 
 class HBClient:
@@ -50,12 +81,26 @@ class HBClient:
         """Fetch values of all components of ``group`` for a station.
 
         The API works on whole hours: minutes are dropped, and the hour of
-        ``end`` is included. Rows come oldest first. Naive datetimes are Berlin
+        ``end`` is included. Rows come oldest first. The API silently shortens
+        long ranges, so they are requested in windows (see `RANGE_LIMITS`). Naive datetimes are Berlin
         local time, aware ones are converted.
         """
         first, last = _naive_berlin(start), _naive_berlin(end)
         if first >= last:
             raise ValueError(f"start ({start}) must be before end ({end})")
+        values: list[Value] = []
+        for window in split_range(_floor_hour(first), _floor_hour(last), period):
+            values += self._get_window(station, *window, period, group)
+        return values
+
+    def _get_window(
+        self,
+        station: str,
+        first: datetime,
+        last: datetime,
+        period: HBPeriod,
+        group: HBGroup,
+    ) -> list[Value]:
         params = {
             "group": group,
             "period": period,
