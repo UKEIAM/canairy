@@ -24,6 +24,7 @@ Supported data sources:
 | `canairy.uba`  | [Umweltbundesamt](https://luftdaten.umweltbundesamt.de) (UBA), air-data API v4                | All of Germany, from 2016        |
 | `canairy.hh`   | [Hamburger Luftmessnetz](https://hamburg.luftmessnetz.de) (HH)                                | Hamburg, hourly/daily from 2012, monthly from 1984 |
 | `canairy.be`   | [Berliner Luftgütemessnetz](https://luftdaten.berlin.de) (BLUME, BE)                         | Berlin, hourly/daily back to the station start (1980s/90s) |
+| `canairy.hb`   | [Bremer Luftüberwachungssystem](https://bremen.luftmessnetz.de) (BLUES, HB)                   | Bremen, hourly/daily values      |
 | `canairy.ni`   | [Lufthygienisches Überwachungssystem Niedersachsen](https://www.luen-ni.de) (LÜN, NI)         | Niedersachsen, hourly, last 30 days only |
 | `canairy.nrw`  | [LANUK Nordrhein-Westfalen](https://luftqualitaet.nrw.de) (NRW)                               | NRW, hourly from 2020, daily/monthly/yearly from 2010 |
 
@@ -191,6 +192,28 @@ for v in no2.values[-2:]:
 Each `NISeries` holds 720 hourly `NIValue`s, oldest first. `PM1024` is PM10 as a
 moving 24-hour mean, `CO` an 8-hour mean; see `NIComponent.averaging`.
 
+### Bremen (HB)
+
+Bremen runs the luftmessnetz software without its JSON API; `canairy.hb` reads the CSV
+export of the station pages. Components have German names:
+
+```python
+from datetime import datetime
+
+from canairy.hb import HBClient
+
+hb = HBClient()
+hb.get_stations()                      # 9 stations, e.g. DEHB001 Bremen-Mitte
+values = hb.get_data("DEHB001", datetime(2026, 12, 8, 14), datetime(2026, 12, 9, 14))
+for v in values[:2]:
+    print(v.datetime, v.component, v.unit, v.value)
+# 2026-12-08 14:00:00+01:00 Feinstaub (PM10) µg/m³ 4.0
+# 2026-12-08 14:00:00+01:00 Stickstoffdioxid µg/m³ 20.0
+```
+
+`group="meteorology"` selects the weather components (not every station has any),
+`period="24h"` daily values.
+
 ### Nordrhein-Westfalen (NRW)
 
 NRW publishes a [documented API](https://luftqualitaet.nrw.de/apidoku.php). Stations,
@@ -290,6 +313,12 @@ A Docker image for the downloader lives in [`downloader/`](https://github.com/UK
   - LÜN alternates between two file formats; one also carries the hourly index
     history (`NIValue.air_quality`), the other only the current index. The
     client reads both.
+- **HB**
+  - Timestamps mark the **end** of the hour and are Berlin local time, so on the autumn
+    DST day one hour is missing and the `02:00` row is empty (`value=None`). UBA counts in
+    fixed CET.
+  - The API silently shortens long ranges (365 days hourly, 10 years daily); `canairy`
+    requests them window by window.
 - **NRW**
   - Measurement methods return the intervals that lie completely within
     `[start, end]`, so `end` is effectively exclusive: daily means from
@@ -314,7 +343,7 @@ uv run ruff check src tests
 uv run mypy src
 
 # offline tests only
-uv run pytest --ignore=tests/hh/test_hh_client.py --ignore=tests/be/test_be_client.py --ignore=tests/ni/test_ni_client.py --ignore=tests/nrw/test_nrw_client.py --ignore-glob='tests/uba/test_get_*.py'
+uv run pytest --ignore=tests/hh/test_hh_client.py --ignore=tests/be/test_be_client.py --ignore=tests/hb/test_hb_client.py --ignore=tests/ni/test_ni_client.py --ignore=tests/nrw/test_nrw_client.py --ignore-glob='tests/uba/test_get_*.py'
 ```
 
 ## License

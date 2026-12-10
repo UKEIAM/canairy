@@ -140,7 +140,7 @@ Hamburg and Berlin run the same software and expose identical endpoints; their S
   differ by 2 s (both deployed 2026-11-18 13:11 UTC).
 - Hamburg's Content-Security-Policy still allows `*.berlin.de`, which suggests the code was
   first built for Berlin (inference, not documented).
-- Bremen runs the same frontend, but answers `/api/*` with 404 (see the
-  [survey](index.md#bremen-blues)).
+- Bremen runs the same frontend, but answers `/api/*` with 404 (see
+  [Bremen](hb.md)).
 - Other networks that buy the product with the API enabled could likely be added like
   `canairy.be`: a subclass with a new `BASE_URL`.
