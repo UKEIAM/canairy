@@ -1,3 +1,4 @@
+import itertools
 from datetime import datetime
 from pathlib import Path
 
@@ -69,6 +70,23 @@ def test_repeated_autumn_label_maps_to_distinct_instants():
         "2026-10-25T01:00:00+02:00",
     ]
     assert [v.value for v in values] == [5.0, 4.0, 9.0, 3.0]
+
+
+def test_repeated_autumn_hours_stay_distinct_when_hashed_and_sorted():
+    # Datetimes in one ZoneInfo compare by wall clock and ignore fold, so the two
+    # hours would collide in sets and dict keys unless the offsets are fixed.
+    text = (
+        "25.10.2026;03:00;5\n25.10.2026;02:00;4\n25.10.2026;02:00;9\n"
+        "25.10.2026;01:00;3\n"
+    )
+    values = parse_csv(text, 607, 172)
+    stamps = [v.datetime for v in values]
+    assert len(set(stamps)) == 4
+    assert len({v.datetime: v.value for v in values}) == 4
+    by_time = sorted(values, key=lambda v: v.datetime)
+    assert [v.value for v in by_time] == [3.0, 9.0, 4.0, 5.0]
+    utc = [t.timestamp() for t in stamps]
+    assert all(a - b == 3600 for a, b in itertools.pairwise(utc))
 
 
 def test_parse_components_includes_current_and_skips_unavailable():

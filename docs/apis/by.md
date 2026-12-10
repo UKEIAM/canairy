@@ -74,8 +74,10 @@ Unavailable components appear as disabled buttons without a code and are skipped
   local time. **If the labels are fixed CET instead, every value from late March to late
   October is one hour off.** Consequences of the assumption on the DST days:
     - Autumn: a local label appears twice. The client reads the first of the two identical
-      labels (the file is newest first) as the later hour (`fold=1`), so both rows get distinct
-      instants.
+      labels (the file is newest first) as the later hour (CET, `+01:00`) and the second as
+      the earlier one (CEST, `+02:00`). Every `datetime` carries a fixed offset (not a
+      `ZoneInfo`), so the two hours stay distinct in sets, dict keys and sorting; datetimes in
+      one `ZoneInfo` compare by wall clock and ignore `fold`.
     - Spring: the label `02:00` does not exist locally. If it ever shows up, the labels are
       CET and the assumption is wrong; the client does not detect this.
 - **Update window.** The page states "Messergebnisse zwischen 6 und 21 Uhr werden stündlich

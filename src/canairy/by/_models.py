@@ -6,7 +6,7 @@ the last 48 hours.
 """
 
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from html.parser import HTMLParser
 from zoneinfo import ZoneInfo
 
@@ -115,8 +115,11 @@ def parse_components(html: str, station: int, current: int) -> list[Component]:
 def parse_csv(text: str, station: int, component: int) -> list[Value]:
     """Parse ``dd.mm.yyyy;HH:MM;value`` rows (newest first); ``-`` is missing.
 
-    On the autumn DST day a local label appears twice. The file is newest first,
-    so the first of two identical labels is the later hour (``fold=1``).
+    The labels are read as Berlin local time and returned with the fixed UTC offset
+    that applies to them (``+01:00``/``+02:00``). On the autumn DST day a local label
+    appears twice. The file is newest first, so the first of two identical labels is
+    the later hour (``fold=1``). Fixed offsets keep the two hours distinct: datetimes
+    in one `ZoneInfo` compare and hash by wall clock and ignore ``fold``.
     """
     rows = []
     for line in text.splitlines():
@@ -130,8 +133,8 @@ def parse_csv(text: str, station: int, component: int) -> list[Value]:
         rows.append((label, None if raw.strip() == "-" else float(raw)))
     return [
         Value(
-            datetime=label.replace(
-                tzinfo=TZ, fold=int(i + 1 < len(rows) and rows[i + 1][0] == label)
+            datetime=_with_offset(
+                label, fold=int(i + 1 < len(rows) and rows[i + 1][0] == label)
             ),
             station=station,
             component=component,
@@ -139,3 +142,9 @@ def parse_csv(text: str, station: int, component: int) -> list[Value]:
         )
         for i, (label, value) in enumerate(rows)
     ]
+
+
+def _with_offset(label: datetime, fold: int) -> datetime:
+    offset = label.replace(tzinfo=TZ, fold=fold).utcoffset()
+    assert offset is not None
+    return label.replace(tzinfo=timezone(offset))
