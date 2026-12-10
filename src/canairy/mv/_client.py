@@ -89,5 +89,3 @@ class MVClient:
             return []
         rsp.raise_for_status()
         return parse_csv(rsp.text)
-
-
