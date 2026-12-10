@@ -62,6 +62,25 @@ One client could cover several states:
   between BW and ST/TH.
 - **Liferay** (BB, ST, TH portals): the portals themselves only embed data; the data sits elsewhere.
 
+## Time stamps across the clients
+
+Hourly values are labelled differently, and not every label has been verified. Comparing
+hours across clients without checking this table can be off by one hour or two.
+
+| Client | Label marks | Time zone | Verified |
+|---|---|---|---|
+| [`uba`](uba.md) | start of the hour (`date_start`; the API counts hours 1–24) | fixed CET, naive datetimes | yes, against Bremen in July 2026 ([HB](hb.md)) |
+| [`hh`](hh.md), [`be`](be.md) | end of the hour | local time, aware (`+01:00`/`+02:00`) | yes |
+| [`hb`](hb.md) | end of the hour | local time (CET/CEST); the autumn repeated hour is a single empty row | yes, against UBA |
+| [`ni`](ni.md) | end of the hour | local time, offset given by the file | yes |
+| [`nrw`](nrw.md) | start and end both given | fixed CET all year (`+01:00`) | yes |
+| [`by`](by.md) | end of the hour | **unverified**, assumed local time | end of hour in winter only |
+| [`mv`](mv.md) | end of the hour (assumed) | **unverified**, assumed fixed CET | no |
+
+A fixed-CET source and a local-time source differ by one hour from the last Sunday of March to
+the last Sunday of October. **Bayern and Mecklenburg-Vorpommern must be treated as possibly one
+hour off during that period** until their pages report a summer check.
+
 ## Details per state
 
 States with a client are described on their own pages: [Bayern](by.md), [Berlin](be.md), [Bremen](hb.md), [Hamburg](hh.md), [Mecklenburg-Vorpommern](mv.md),

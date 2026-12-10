@@ -12,6 +12,14 @@ Bayern has no API. The LfU publishes one CSV file per station and component with
 `BYClient` scrapes the station list and component navigation from the pages and reads the
 CSV files.
 
+!!! warning "Important: the time zone of the labels is unverified"
+    `canairy` assumes the labels are Berlin local time (CET/CEST). If the LfU uses fixed CET
+    instead, **every value from the last Sunday of March to the last Sunday of October is one
+    hour off.** Only winter data could be checked against [UBA](uba.md) (labels mark the end of
+    the hour); a check in the summer half-year is still outstanding. Until then, do not combine
+    Bayern values from that period with other sources at hourly precision. See
+    [Findings](#findings-and-limitations) and [Time stamps across the clients](index.md#time-stamps-across-the-clients).
+
 ## Usage
 
 ```python

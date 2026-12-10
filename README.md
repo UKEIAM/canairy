@@ -357,6 +357,7 @@ A Docker image for the downloader lives in [`downloader/`](https://github.com/UK
     history (`NIValue.air_quality`), the other only the current index. The
     client reads both.
 - **BY**
+  - **Important:** the time zone of the labels is unverified, see [the BY page](https://ukeiam.github.io/canairy/apis/by/).
   - Only the last 48 hours are available, newest first; labels mark the **end** of the hour.
     Outside 06–21 h the files are not updated hourly. The time zone of the labels (Berlin
     local time vs. fixed CET) could not be verified; if they are CET, values from late March to
@@ -368,6 +369,8 @@ A Docker image for the downloader lives in [`downloader/`](https://github.com/UK
   - The API silently shortens long ranges (365 days hourly, 10 years daily); `canairy`
     requests them window by window.
 - **MV**
+  - **Important:** the time zone (assumed fixed CET) and whether labels mark the start or
+    the end of the hour are unverified; if wrong, summer values are one hour off.
   - Missing values (`-999`) are `None`; if the range reaches today, the padding the server adds
     for hours not yet measured is dropped. Pace bulk downloads: the host stopped answering after
     about 25 requests in two minutes. Hours count 1–24 in the API; the time zone of the labels (assumed fixed CET)

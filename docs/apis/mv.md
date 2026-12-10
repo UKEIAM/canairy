@@ -13,6 +13,14 @@
     main site stayed reachable). The client was built from the responses captured before that
     point, and its live test is skipped. See [Open questions](#open-questions).
 
+!!! warning "Important: time zone and meaning of the labels are assumptions"
+    `canairy` assumes the labels are **fixed CET (+01:00) all year** and mark the **end** of
+    the hour. Neither was verified. If the labels are local time, **every value from the last
+    Sunday of March to the last Sunday of October is one hour off**; if they mark the start of
+    the hour, every value is one hour late. Do not combine Mecklenburg-Vorpommern values with
+    other sources at hourly precision until [open question 1](#open-questions) is settled. See
+    also [Time stamps across the clients](index.md#time-stamps-across-the-clients).
+
 LUME has no documented API. The portal page offers a CSV download for one station and
 component and a JSON endpoint that wraps HTML charts; `MVClient` uses the CSV endpoint for
 values and scrapes the station and component menus.
