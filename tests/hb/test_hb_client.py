@@ -40,3 +40,11 @@ def test_long_range_is_not_truncated(client):
     values = client.get_data("DEHB001", start, end)
     first = min(v.datetime for v in values)
     assert first - start < timedelta(days=5)
+
+
+def test_daily_range_keeps_the_first_day(client):
+    values = client.get_data(
+        "DEHB001", datetime(2024, 1, 1, 14), datetime(2024, 1, 5, 20), period="24h"
+    )
+    days = sorted({v.datetime.date().isoformat() for v in values})
+    assert days == [f"2024-01-0{d}" for d in range(1, 6)]

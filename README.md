@@ -314,9 +314,9 @@ A Docker image for the downloader lives in [`downloader/`](https://github.com/UK
     history (`NIValue.air_quality`), the other only the current index. The
     client reads both.
 - **HB**
-  - Timestamps mark the **end** of the hour and are Berlin local time, so on the autumn
-    DST day one hour is missing and the `02:00` row is empty (`value=None`). UBA counts in
-    fixed CET.
+  - Hourly timestamps mark the **end** of the hour and are Berlin local time. On the autumn
+    DST day the `02:00` row is empty (`value=None`) and one further hour is absent. UBA
+    counts in fixed CET.
   - The API silently shortens long ranges (365 days hourly, 10 years daily); `canairy`
     requests them window by window.
 - **NRW**

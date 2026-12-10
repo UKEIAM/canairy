@@ -1,5 +1,5 @@
 import itertools
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 import httpx2
 import pytest
@@ -69,3 +69,49 @@ def test_get_data_requests_windows_and_concatenates_oldest_first():
     labels = [v.datetime.replace(tzinfo=None) for v in values]
     expected = [start + timedelta(hours=i) for i in range(int((end - start) / timedelta(hours=1)) + 1)]
     assert labels == expected
+
+
+def _daily_client(requests):
+    def handler(request):
+        requests.append(request)
+        return httpx2.Response(200, content=b"Station;x\nMesskomponente;y\nEinheit;z\nMesszeit;Tageswerte\n\n")
+
+    client = HBClient()
+    client._client = httpx2.Client(
+        transport=_http.build_transport(httpx2.MockTransport(handler))
+    )
+    return client
+
+
+def test_daily_bounds_are_truncated_to_the_date():
+    # Daily rows are labelled with the date; the server drops the first day when
+    # start[hour] is not 0.
+    requests: list[httpx2.Request] = []
+    _daily_client(requests).get_data(
+        "DEHB001", datetime(2024, 1, 1, 14), datetime(2024, 1, 5, 20), period="24h"
+    )
+    params = requests[0].url.params
+    assert (params["start[date]"], params["start[hour]"]) == ("01.01.2024", "0")
+    assert (params["end[date]"], params["end[hour]"]) == ("05.01.2024", "0")
+
+
+def test_daily_aware_utc_midnight_keeps_its_day():
+    requests: list[httpx2.Request] = []
+    _daily_client(requests).get_data(
+        "DEHB001",
+        datetime(2024, 7, 1, tzinfo=UTC),  # 02:00 Berlin
+        datetime(2024, 7, 5, tzinfo=UTC),
+        period="24h",
+    )
+    params = requests[0].url.params
+    assert (params["start[date]"], params["start[hour]"]) == ("01.07.2024", "0")
+
+
+def test_daily_windows_all_start_at_midnight():
+    requests: list[httpx2.Request] = []
+    _daily_client(requests).get_data(
+        "DEHB001", datetime(2000, 1, 1, 12), datetime(2026, 12, 1), period="24h"
+    )
+    assert len(requests) == 3
+    assert {r.url.params["start[hour]"] for r in requests} == {"0"}
+    assert {r.url.params["end[hour]"] for r in requests} == {"0"}

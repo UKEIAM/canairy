@@ -39,7 +39,9 @@ hb.get_data("DEHB001", datetime(2026, 1, 1), datetime(2026, 12, 9), period="24h"
 
 `get_data` returns one `HBValue` per row and component, **oldest first**. Naive datetimes are
 Berlin local time, aware ones are converted. The API works on whole hours: minutes are
-dropped and the hour of `end` is included.
+dropped and the hour of `end` is included. For `period="24h"` both ends are truncated to the
+date: daily rows are labelled with the date, and the server silently drops the first day if
+`start[hour]` is not 0.
 
 ## Findings and limitations
 
@@ -52,15 +54,16 @@ dropped and the hour of `end` is included.
   `Stundenwerte`/`Tageswerte`), a blank line, then `08.12.2026 14:00;4;20;…` with `;` as
   separator, a decimal point and empty cells for missing values. UTF-8. Daily rows carry only
   the date.
-- **Time stamps mark the end of the hour** and are Berlin wall-clock time (CET/CEST). Checked
+- **Time stamps of hourly rows mark the end of the hour** and are Berlin wall-clock time
+  (CET/CEST). Daily rows carry the date, returned as 00:00 Berlin (the start of that day). Checked
   against [UBA](uba.md) for DEHB001 (NO₂ and O₃, December 2026): 159 of 160 values are equal when
   an HB label `t` is compared with the UBA hour starting at `t − 1 h`. UBA counts in fixed CET,
   HB in local time: in summer the two differ by one hour (154 of 159 equal in July once both are
   converted to UTC).
 - **DST:** on the spring day the label 02:00 does not exist (`01:00` is followed by `03:00`). On
   the autumn day the repeated hour is collapsed: the labels run `01:00` (CEST), `02:00`,
-  `03:00` (CET), and the `02:00` row is **empty** in every column, so one hour of data is
-  missing in total. `canairy` attaches Europe/Berlin to every label and returns `None` for the
+  `03:00` (CET). The `02:00` row is **empty** in every column and one further hour is absent
+  entirely: the two intervals 23:00–00:00 and 00:00–01:00 UTC have no data, two hours in total. `canairy` attaches Europe/Berlin to every label and returns `None` for the
   empty cells. With UBA mapped to UTC all other hours match (67 of 67 values on each of the
   transition weekends).
 - **Silent range truncation** (measured 2026-12-10, HTTP 200, no hint): the API moves a custom
@@ -68,7 +71,8 @@ dropped and the hour of `end` is included.
   (end `2024-12-31 23:00` gives a first row `2024-01-01 23:00`, so the hourly limit is a day
   count, not a calendar year). `RANGE_LIMITS` and `split_range` in `canairy/hb/_client.py` encode
   this; `get_data` requests longer ranges window by window (365 and 3650 days). Both ends of a
-  request are inclusive, so the windows are one row apart and need no de-duplication. The
+  request are inclusive, so the windows are one row (one hour or one day) apart and need no
+  de-duplication. The
   `8hg`, `24hg`, `1m` and `1y` periods and the non-custom timespans (`lastday`, `all`, …)
   exist on the website but are not exposed or probed.
 - **Errors:** an unknown period answers HTTP 400 (HTML), an unknown station 404; both raise

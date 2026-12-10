@@ -53,6 +53,10 @@ def _floor_hour(dt: datetime) -> datetime:
     return dt.replace(minute=0, second=0, microsecond=0)
 
 
+def _floor_day(dt: datetime) -> datetime:
+    return dt.replace(hour=0, minute=0, second=0, microsecond=0)
+
+
 class HBClient:
     """Bremen (BLUES), the luftmessnetz frontend without a JSON API.
 
@@ -80,8 +84,8 @@ class HBClient:
     ) -> list[Value]:
         """Fetch values of all components of ``group`` for a station.
 
-        The API works on whole hours: minutes are dropped, and the hour of
-        ``end`` is included. Rows come oldest first. The API silently shortens
+        The API works on whole hours (whole days for ``period="24h"``): the
+        remainder is dropped, and the hour or day of ``end`` is included. Rows come oldest first. The API silently shortens
         long ranges, so they are requested in windows (see `RANGE_LIMITS`). Naive datetimes are Berlin
         local time, aware ones are converted.
         """
@@ -89,7 +93,10 @@ class HBClient:
         if first >= last:
             raise ValueError(f"start ({start}) must be before end ({end})")
         values: list[Value] = []
-        for window in split_range(_floor_hour(first), _floor_hour(last), period):
+        # Daily rows are labelled with the date only, and the server drops the
+        # first day if start[hour] is not 0, so daily ranges are whole days.
+        floor = _floor_day if period == "24h" else _floor_hour
+        for window in split_range(floor(first), floor(last), period):
             values += self._get_window(station, *window, period, group)
         return values
 
