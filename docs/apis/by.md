@@ -96,5 +96,5 @@ Unavailable components appear as disabled buttons without a code and are skipped
 - **Caching:** the CSV files carry `ETag` and `Last-Modified` but no `Cache-Control`, so the
   cache applies heuristic freshness of 10 % of the file's age since `Last-Modified` (at most a
   week). A file updated minutes ago is reused for a few minutes; after the nightly pause or for
-  a station that stopped reporting it can be reused for hours or days. Pass `cache=False` to the client to always query the server (see
-  [Disabling the cache](../http.md#disabling-the-cache)).
+  a station that stopped reporting it can be reused for hours or days. Pass `cache=False` to the client to always query the
+  server (see [Disabling the cache](../http.md#disabling-the-cache)).
