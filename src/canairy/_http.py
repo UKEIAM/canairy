@@ -10,6 +10,7 @@ the cache layer is left out.
 """
 
 import logging
+import re
 import threading
 import time
 from collections import deque
@@ -18,7 +19,9 @@ import httpx2
 from hishel.httpx2 import CacheTransport
 
 __all__ = [
+    "BLOB_HOST_PATTERN",
     "CALLS",
+    "HOST_BUDGETS",
     "MAX_RETRIES",
     "PERIOD",
     "UBA_RETRY_STATUSES",
@@ -63,16 +66,38 @@ class RateLimiter:
             self._stamps.append(now)
 
 
+# Budgets (calls, period in s) of hosts that tolerate more than the default.
+# Ramped on 2026-12-14, stopping at the first refusal: HH, BE and NRW answered
+# 10 requests/s without errors, the EEA blob host 80 requests/s (conditional GETs,
+# all 304). The values are well below that. UBA answered 429 after about 160
+# requests in a minute and therefore keeps the default, as does every host that
+# has not been probed.
+HOST_BUDGETS: dict[str, tuple[int, int]] = {
+    "hamburg.luftmessnetz.de": (300, 60),
+    "luftdaten.berlin.de": (300, 60),
+    "luftqualitaet.nrw.de": (300, 60),
+}
+
+# The EEA Parquet files live on numbered Azure blob hosts that may change; all
+# of them share one limiter.
+BLOB_HOST_PATTERN = re.compile(r"eeadmz1batchservice\d+\.blob\.core\.windows\.net")
+_BLOB_KEY = "eeadmz1batchservice*.blob.core.windows.net"
+_BLOB_BUDGET = (600, 60)
+
 _LIMITERS: dict[str, RateLimiter] = {}
 _LIMITERS_LOCK = threading.Lock()
 
 
 def limiter_for(host: str) -> RateLimiter:
     """Return the process-wide limiter for ``host``, creating it on first use."""
+    if BLOB_HOST_PATTERN.fullmatch(host):
+        key, budget = _BLOB_KEY, _BLOB_BUDGET
+    else:
+        key, budget = host, HOST_BUDGETS.get(host, (CALLS, PERIOD))
     with _LIMITERS_LOCK:
-        if host not in _LIMITERS:
-            _LIMITERS[host] = RateLimiter(CALLS, PERIOD)
-        return _LIMITERS[host]
+        if key not in _LIMITERS:
+            _LIMITERS[key] = RateLimiter(*budget)
+        return _LIMITERS[key]
 
 
 class RateLimitTransport(httpx2.BaseTransport):

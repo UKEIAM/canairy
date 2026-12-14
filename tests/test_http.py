@@ -183,6 +183,47 @@ def test_limiter_for_returns_same_limiter_per_host():
     assert limiter_for("example.org") is not limiter_for("example.com")
 
 
+BLOB_02 = "eeadmz1batchservice02.blob.core.windows.net"
+BLOB_03 = "eeadmz1batchservice03.blob.core.windows.net"
+
+
+def test_limiter_for_blob_hosts_share_one_limiter_with_600_calls():
+    limiter = limiter_for(BLOB_02)
+    assert limiter_for(BLOB_03) is limiter
+    assert (limiter.calls, limiter.period) == (600, 60)
+
+
+@pytest.mark.parametrize(
+    "host", ["hamburg.luftmessnetz.de", "luftdaten.berlin.de", "luftqualitaet.nrw.de"]
+)
+def test_limiter_for_raised_hosts(host):
+    limiter = limiter_for(host)
+    assert (limiter.calls, limiter.period) == (300, 60)
+
+
+@pytest.mark.parametrize(
+    "host",
+    [
+        "luftdaten.umweltbundesamt.de",
+        "bremen.luftmessnetz.de",
+        "eeadmz1-downloads-api-appservice.azurewebsites.net",
+        "example.org",
+    ],
+)
+def test_limiter_for_other_hosts_keep_default(host):
+    limiter = limiter_for(host)
+    assert (limiter.calls, limiter.period) == (CALLS, PERIOD)
+
+
+def test_raised_limiter_allows_300_calls_before_sleeping(clock):
+    limiter = limiter_for("hamburg.luftmessnetz.de")
+    for _ in range(300):
+        limiter.acquire()
+    assert clock.sleeps == []
+    limiter.acquire()
+    assert clock.sleeps == [PERIOD]
+
+
 def test_retries_count_against_the_limit(clock):
     mock, calls = make_flaky(2)
     get(build_transport(mock))

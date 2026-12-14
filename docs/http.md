@@ -54,6 +54,19 @@ At most 120 requests per 60 seconds (sliding window) **per API host, process-wid
 source has its own budget, and extra client instances don't raise it. When the limit is
 reached, the next request waits.
 
+Hosts that were probed and tolerate more get a larger budget (`HOST_BUDGETS` in
+`canairy._http`). The probes ramped the request rate step by step on 2026-12-14 and stopped at the
+first refusal; the budgets are well below what was reached.
+
+| Host | Budget per 60 s | Reached without errors |
+|---|---|---|
+| `hamburg.luftmessnetz.de`, `luftdaten.berlin.de`, `luftqualitaet.nrw.de` | 300 | 600 |
+| EEA Parquet hosts (`eeadmz1batchservice<NN>.blob.core.windows.net`, one shared budget) | 600 | 4,800 |
+| everything else | 120 | not probed |
+
+UBA is left at 120: it answered HTTP 429 after about 160 requests in one minute. MV, BY, HB and
+NI have not been probed on purpose (MV refused connections once).
+
 ## Retries
 
 - Dropped connections (`RemoteProtocolError`, also while reading the body) are retried for all
