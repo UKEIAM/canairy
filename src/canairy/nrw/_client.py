@@ -51,8 +51,8 @@ class NRWClient:
 
     BASE_URL: ClassVar[str] = "https://luftqualitaet.nrw.de/api"
 
-    def __init__(self) -> None:
-        self._client = build_client()
+    def __init__(self, *, cache: bool = True) -> None:
+        self._client = build_client(cache=cache)
 
     # --- metadata (basis.php) ---------------------------------------------------
 

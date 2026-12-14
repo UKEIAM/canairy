@@ -16,8 +16,8 @@ class NIClient:
 
     URL: ClassVar[str] = "https://www.luen-ni.de/json30m.txt"
 
-    def __init__(self) -> None:
-        self._client = build_client()
+    def __init__(self, *, cache: bool = True) -> None:
+        self._client = build_client(cache=cache)
 
     def get_data(self) -> Data:
         """Fetch and parse the 30-day feed (about 1 MB)."""

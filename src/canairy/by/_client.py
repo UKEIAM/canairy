@@ -29,8 +29,8 @@ class BYClient:
 
     BASE_URL: ClassVar[str] = "https://www.lfu.bayern.de"
 
-    def __init__(self) -> None:
-        self._client = build_client()
+    def __init__(self, *, cache: bool = True) -> None:
+        self._client = build_client(cache=cache)
 
     def get_stations(self) -> list[Station]:
         rsp = self._client.get(f"{self.BASE_URL}{PAGES}/index.htm").raise_for_status()

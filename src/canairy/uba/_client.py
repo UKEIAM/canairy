@@ -18,8 +18,8 @@ __all__ = ["UBAClient"]
 class UBAClient:
     BASE_URL = "https://luftdaten.umweltbundesamt.de/api/air-data/v4"
 
-    def __init__(self) -> None:
-        self._client = build_client(UBA_RETRY_STATUSES)
+    def __init__(self, *, cache: bool = True) -> None:
+        self._client = build_client(UBA_RETRY_STATUSES, cache=cache)
 
     def get_stations(
         self,

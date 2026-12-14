@@ -66,8 +66,8 @@ class HBClient:
 
     BASE_URL: ClassVar[str] = "https://bremen.luftmessnetz.de"
 
-    def __init__(self) -> None:
-        self._client = build_client()
+    def __init__(self, *, cache: bool = True) -> None:
+        self._client = build_client(cache=cache)
 
     def get_stations(self) -> list[Station]:
         rsp = self._client.get(f"{self.BASE_URL}/lqi").raise_for_status()
