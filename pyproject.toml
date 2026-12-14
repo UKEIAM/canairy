@@ -1,6 +1,6 @@
 [project]
 name = "canairy"
-version = "0.3.1"
+version = "0.3.2"
 description = "Client for German public air-quality APIs (UBA, Hamburg, Berlin, Bayern, Bremen, Mecklenburg-Vorpommern, Niedersachsen and Nordrhein-Westfalen) and the EEA downloads API"
 readme = "README.md"
 authors = [
