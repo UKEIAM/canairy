@@ -237,8 +237,8 @@ for v in values[:2]:
 
 ### Mecklenburg-Vorpommern (MV)
 
-> **Note:** the MV client was built from responses captured before the portal stopped
-> answering the development machine; parts of it are unverified, see
+> **Note:** the portal stopped answering the development machine after a burst of about
+> 25 requests; pace your requests, see
 > [the documentation](https://ukeiam.github.io/canairy/apis/mv/).
 
 LUNG's LUME portal has no documented API; `canairy.mv` reads its CSV download and scrapes the
@@ -369,12 +369,10 @@ A Docker image for the downloader lives in [`downloader/`](https://github.com/UK
   - The API silently shortens long ranges (365 days hourly, 10 years daily); `canairy`
     requests them window by window.
 - **MV**
-  - **Important:** the time zone (assumed fixed CET) and whether labels mark the start or
-    the end of the hour are unverified; if wrong, summer values are one hour off.
+  - Labels are fixed CET all year and mark the end of the hour (checked against UBA).
   - Missing values (`-999`) are `None`; if the range reaches today, the padding the server adds
     for hours not yet measured is dropped. Pace bulk downloads: the host stopped answering after
-    about 25 requests in two minutes. Hours count 1–24 in the API; the time zone of the labels (assumed fixed CET)
-    and start-vs-end semantics are unverified.
+    about 25 requests in two minutes. Hours count 1–24 in the API.
 - **NRW**
   - Measurement methods return the intervals that lie completely within
     `[start, end]`, so `end` is effectively exclusive: daily means from

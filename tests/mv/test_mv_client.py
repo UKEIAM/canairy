@@ -4,11 +4,6 @@ import pytest
 
 from canairy.mv import MVClient, MVComponent, MVStation, MVValue
 
-# Written while umweltportal.mv-regierung.de refused all connections (2026-12-10),
-# so these tests have never run. Remove this marker after the first green run
-# and settle the open questions listed in docs/apis/mv.md.
-pytestmark = pytest.mark.skip(reason="never run: host was unreachable when written")
-
 
 @pytest.fixture(scope="module")
 def client() -> MVClient:

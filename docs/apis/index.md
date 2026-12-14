@@ -15,7 +15,7 @@ describe the networks `canairy` has a client for:
 | [`canairy.be`](be.md) | Berliner Luftgütemessnetz (BLUME) | REST JSON (luftmessnetz software) | Berlin, hourly/daily back to the station start |
 | [`canairy.by`](by.md) | Lufthygienisches Landesüberwachungssystem Bayern (LfU) | static CSV + station pages | Bayern, hourly, last 48 hours only |
 | [`canairy.hb`](hb.md) | Bremer Luftüberwachungssystem (BLUES) | CSV export (luftmessnetz frontend) | Bremen, hourly/daily values |
-| [`canairy.mv`](mv.md) | LUNG Mecklenburg-Vorpommern (LUME) | CSV download + scraped HTML | Mecklenburg-Vorpommern, hourly values (partly unverified) |
+| [`canairy.mv`](mv.md) | LUNG Mecklenburg-Vorpommern (LUME) | CSV download + scraped HTML | Mecklenburg-Vorpommern, hourly values |
 | [`canairy.ni`](ni.md) | Lufthygienisches Überwachungssystem Niedersachsen (LÜN) | documented JSON file | Niedersachsen, hourly, last 30 days only |
 | [`canairy.nrw`](nrw.md) | LANUK Nordrhein-Westfalen | documented REST JSON | NRW, hourly from 2020, daily/monthly/yearly from 2010 |
 
@@ -75,7 +75,7 @@ hours across clients without checking this table can be off by one hour or two.
 | [`ni`](ni.md) | end of the hour | local time, offset given by the file | yes |
 | [`nrw`](nrw.md) | start and end both given | fixed CET all year (`+01:00`) | yes |
 | [`by`](by.md) | end of the hour | **unverified**, assumed local time | end of hour in winter only |
-| [`mv`](mv.md) | end of the hour (assumed) | **unverified**, assumed fixed CET | no |
+| [`mv`](mv.md) | end of the hour | fixed CET all year (`+01:00`) | yes, against UBA in July 2026 (one station, one week) |
 
 A fixed-CET source and a local-time source differ by one hour from the last Sunday of March to
 the last Sunday of October. **Bayern and Mecklenburg-Vorpommern must be treated as possibly one
