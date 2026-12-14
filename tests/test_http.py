@@ -34,7 +34,6 @@ class FakeTime:
 def clock(monkeypatch):
     clock = FakeTime()
     monkeypatch.setattr(_http, "time", clock)
-    monkeypatch.setattr(_http, "_LIMITERS", {})
     return clock
 
 
@@ -228,3 +227,21 @@ def test_cache_off_keeps_retries(serve):
     calls = serve(failures=1)
     assert _http.build_client(cache=False).get(URL).status_code == 200
     assert len(calls) == 2
+
+
+def test_cache_off_ignores_cache_warmed_by_default_client(serve):
+    calls = serve()
+    cached = _http.build_client()
+    cached.get(URL)
+    cached.get(URL)
+    assert len(calls) == 1
+    _http.build_client(cache=False).get(URL)
+    assert len(calls) == 2
+
+
+def test_cache_off_still_rate_limited(serve):
+    serve()
+    client = _http.build_client(cache=False)
+    client.get(URL)
+    client.get(URL)
+    assert len(limiter_for("example.org")._stamps) == 2

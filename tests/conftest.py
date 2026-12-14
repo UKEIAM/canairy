@@ -31,3 +31,9 @@ def serve(monkeypatch, tmp_path):
         return calls
 
     return install
+
+
+@pytest.fixture(autouse=True)
+def reset_limiters(monkeypatch):
+    """Give every test fresh per-host rate limiters."""
+    monkeypatch.setattr(_http, "_LIMITERS", {})

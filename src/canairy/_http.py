@@ -155,7 +155,7 @@ def build_transport(
 def build_client(
     retry_statuses: frozenset[int] = frozenset(), *, cache: bool = True
 ) -> httpx2.Client:
-    """Build a caching, rate-limited, retrying client.
+    """Build a rate-limited, retrying client that caches by default.
 
     ``rfc=True`` keeps RFC 9111 semantics: hishel 2.0's default ignores
     ``Cache-Control`` and caches every GET forever. Because an explicit
