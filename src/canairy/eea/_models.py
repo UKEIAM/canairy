@@ -1,6 +1,7 @@
 """Models and parsers for the EEA downloads API and its Parquet files."""
 
 import io
+import logging
 import re
 from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
@@ -8,6 +9,8 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+logger = logging.getLogger(__name__)
 
 # Start, End and ResultTime of the Parquet files are fixed CET all year (checked
 # against UBA in a December and a July week, see docs/apis/eea.md).
@@ -120,7 +123,11 @@ class EEAFileResult(BaseModel):
 
 
 def parse_file_urls(text: str, pollutant: str | None = None) -> list[EEAFileRef]:
-    """Parse the CSV answer of ``/ParquetFile/urls`` (BOM, header, blank lines)."""
+    """Parse the CSV answer of ``/ParquetFile/urls`` (BOM, header, blank lines).
+
+    Names that do not look like ``SPO.<country>_<station>_<token>_dataGroup<n>.parquet``
+    are skipped with a warning.
+    """
     refs = []
     for line in text.splitlines():
         url = line.strip().lstrip("﻿")
@@ -129,7 +136,9 @@ def parse_file_urls(text: str, pollutant: str | None = None) -> list[EEAFileRef]
         name = url.rsplit("/", 1)[-1]
         match = _FILE_NAME.match(name)
         if match is None:
-            raise ValueError(f"unexpected EEA file name: {name!r}")
+            # One odd name must not make the other files of the listing unusable.
+            logger.warning(f"skipping unexpected EEA file name: {name!r}")
+            continue
         refs.append(
             EEAFileRef(
                 url=url,

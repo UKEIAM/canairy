@@ -64,6 +64,19 @@ def test_parse_file_urls_pollutant_argument_replaces_the_file_name_token():
     assert ref.pollutant == "PM1"
 
 
+def test_parse_file_urls_skips_unexpected_names_and_warns(caplog):
+    text = (
+        "ParquetFileUrl\n"
+        f"{URL}SPO.DE_DEBB021_NO2_dataGroup1.parquet\n"
+        f"{URL}something-else.parquet\n"
+        f"{URL}SPO.DE_DEBB029_NO2_dataGroup1.parquet\n"
+    )
+    with caplog.at_level("WARNING", logger="canairy.eea._models"):
+        refs = parse_file_urls(text)
+    assert [r.station for r in refs] == ["DEBB021", "DEBB029"]
+    assert "something-else.parquet" in caplog.text
+
+
 def test_parse_file_urls_header_only_is_empty():
     assert parse_file_urls("﻿ParquetFileUrl\r\n") == []
 
