@@ -151,13 +151,41 @@ the end of the interval. For the latest values of a state, prefer its own client
 
 ## Findings and limitations
 
-- **One station per call**: `measures` without a `station` parameter fails with HTTP 500, so
-  query one station at a time.
+- **Station is optional in the API, required in `canairy`**: `measures` without a `station`
+  parameter used to fail with HTTP 500, but on 2026-12-14 it returned all 408 stations with data
+  for NO₂ `1SMW`: one day 0.2 s / 0.5 MB, one week 3 s / 3.9 MB, one month 14 s / 17 MB. This is
+  not in UBA's interface description, so it may change. `get_measures` still takes exactly one
+  `station` and the [bulk downloader](../downloader.md) queries per station.
 - **Hours 1–24**: the API counts hours 1–24. `canairy` converts `datetime`s to `(date, hour+1)`
   for requests and back (`time - 1h`, `24:00` → next day `00:00`) for responses, so you work with
   regular 0–23 hours. Results are naive datetimes.
 - **Data start**: measurements start on 2016-01-01.
-- **`meta` endpoint**: times out (HTTP 504), so it is not wrapped.
+- **`meta` endpoint**: not wrapped. It answers (HTTP 200, ~130 KB on 2026-12-14) when given the
+  parameters from UBA's interface description, e.g.
+  `meta/json?use=airquality&date_from=2025-06-01&date_to=2025-06-30&time_from=1&time_to=24&lang=de`.
+  The response bundles `components`, `scopes`, `limits`, `stations`, `networks` and `request`.
+  Without parameters it returns only a 29-byte stub. The earlier 504 timeouts were not
+  reproduced.
+
+### Time stamps and time zone
+
+UBA's interface description (*Schnittstellenbeschreibung Luftdaten-API*, v4, 17 December 2025)
+states that **JSON data is in MEZ**, i.e. fixed CET (UTC+1) all year with no daylight saving; only
+the CSV export uses MEZ/MESZ, and `canairy` does not use it. The returned naive datetimes are
+therefore CET, not Berlin local time. This agrees with the comparisons against
+[HB](hb.md), [MV](mv.md) and [EEA](eea.md). From the last Sunday of March to the last
+Sunday of October, local time is one hour ahead of them.
+
+UBA always gives the **end** of a measurement as `date end`; the measurement covers `date start`
+to `date end`. `date_start` and `date_end` of hourly scopes are therefore one hour apart.
+
+**Daily scopes are stamped at noon.** For scopes that refer to a whole day (`1TMW`, `1SMW_MAX`,
+`8SMW_MAX`), UBA stamps the day with 12:00 as `date end`; this is only needed for its portal charts. The value
+covers the full day, 00:00–24:00. `canairy` passes the stamp through, so a daily value for
+2025-07-01 has `date_start=2025-07-01 11:00` and `date_end=2025-07-01 12:00` (confirmed live for
+`1TMW` PM10 and `1SMW_MAX` O₃ at `DEHH008`). Use the date part only, and do not read these as
+one-hour intervals. This is also why `measureslimits` reports the last start of daily
+scopes as 11:00 of the previous day (see [Timeliness](#timeliness)).
 - **`measureslimits`**: `measures/limits` also works, but not with the `/json` suffix.
 - **Column-oriented responses**: the API returns an `indices` list naming the columns, and rows
   as positional lists keyed by numeric strings or nested station → start date dicts.

@@ -327,7 +327,7 @@ A Docker image for the downloader lives in [`downloader/`](https://github.com/UK
   `cache=False`, e.g. `HHClient(cache=False)`: nothing is cached or written to `.cache/`, every
   call counts against the rate limit, and requests carry `Cache-Control: no-cache`.
 - **UBA**
-  - `get_measures` needs a station; query one station at a time.
+  - `get_measures` takes one station per call.
   - The API counts hours 1–24; `canairy` converts to regular 0–23 `datetime`s for you.
   - Data starts on 2016-01-01.
 - **HH and BE** (same API)

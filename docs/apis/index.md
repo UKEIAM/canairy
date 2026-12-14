@@ -70,7 +70,7 @@ hours across clients without checking this table can be off by one hour or two.
 
 | Client | Label marks | Time zone | Verified |
 |---|---|---|---|
-| [`uba`](uba.md) | start of the hour (`date_start`; the API counts hours 1–24) | fixed CET, naive datetimes | yes, against Bremen in July 2026 ([HB](hb.md)) |
+| [`uba`](uba.md) | start of the hour (`date_start`; the API counts hours 1–24) | fixed CET, naive datetimes | yes: documented by UBA (JSON in MEZ, [details](uba.md#time-stamps-and-time-zone)) and checked against Bremen in July 2026 ([HB](hb.md)) |
 | [`hh`](hh.md), [`be`](be.md) | end of the hour | local time, aware (`+01:00`/`+02:00`) | yes |
 | [`hb`](hb.md) | end of the hour | local time (CET/CEST); the autumn repeated hour is a single empty row | yes, against UBA |
 | [`ni`](ni.md) | end of the hour | local time, offset given by the file | yes |
