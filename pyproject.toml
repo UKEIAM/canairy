@@ -1,7 +1,7 @@
 [project]
 name = "canairy"
 version = "0.3.1"
-description = "Client for German public air-quality APIs (UBA, Hamburg, Berlin, Bayern, Bremen, Mecklenburg-Vorpommern, Niedersachsen and Nordrhein-Westfalen)"
+description = "Client for German public air-quality APIs (UBA, Hamburg, Berlin, Bayern, Bremen, Mecklenburg-Vorpommern, Niedersachsen and Nordrhein-Westfalen) and the EEA downloads API"
 readme = "README.md"
 authors = [
     { name = "Michael Blaß", email = "m.blass@uke.de" }
@@ -31,11 +31,16 @@ dependencies = [
     "tzdata>=2026.6",
 ]
 
+[project.optional-dependencies]
+# Reading the EEA Parquet files (canairy.eea); the other clients don't need it.
+eea = ["pyarrow>=26"]
+
 [dependency-groups]
 dev = [
     "coverage>=7.17.5",
     "ipykernel>=7.4.0",
     "mypy>=2.4.1",
+    "pyarrow>=26",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
@@ -59,6 +64,11 @@ Changelog = "https://github.com/UKEIAM/canairy/releases"
 plugins = ["pydantic.mypy"]
 # Check against the oldest supported Python, not the one running mypy.
 python_version = "3.12"
+
+[[tool.mypy.overrides]]
+# pyarrow (optional extra) ships no type information.
+module = ["pyarrow", "pyarrow.*"]
+ignore_missing_imports = true
 
 [tool.ruff.lint]
 extend-select = ["B"]
