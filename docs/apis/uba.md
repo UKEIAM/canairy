@@ -155,7 +155,21 @@ the end of the interval. For the latest values of a state, prefer its own client
   parameter used to fail with HTTP 500, but on 2026-12-14 it returned all 408 stations with data
   for NO₂ `1SMW`: one day 0.2 s / 0.5 MB, one week 3 s / 3.9 MB, one month 14 s / 17 MB. This is
   not in UBA's interface description, so it may change. `get_measures` still takes exactly one
-  `station` and the [bulk downloader](../downloader.md) queries per station.
+  `station` and the [bulk downloader](../downloader.md) queries per station. Probed on
+  2026-12-14 (about 40 requests, `Cache-Control: no-cache`):
+    - Results matched per-station queries exactly (7 component/scope pairs, 4 random stations
+      each), and repeated calls were byte-identical.
+    - Every station that `measureslimits` lists for the range was returned, except a few the
+      per-station query also answered with nothing (`measureslimits` gives only first/last
+      start, so gaps in between are not visible there). Ranges from one day (2016-01-05) to a
+      year (daily NO₂, 388 stations, 8 MB, 7 s) worked; no 5xx or timeouts.
+    - A few stations come back with only `null` values (0–6 per query), as in per-station calls.
+    - Without data (future date, component/scope pair that nobody measures) the answer is
+      HTTP 200 with an empty `data`; an unknown station id gives HTTP 409 with an HTML page;
+      `station=` (empty) behaves like no station.
+    - **`component` and `scope` are optional too and silently default** (HTTP 200, same shape),
+      and the `request` echo does not say which were used. `canairy` keeps both required so a
+      forgotten argument cannot return data for the wrong pollutant.
 - **Hours 1–24**: the API counts hours 1–24. `canairy` converts `datetime`s to `(date, hour+1)`
   for requests and back (`time - 1h`, `24:00` → next day `00:00`) for responses, so you work with
   regular 0–23 hours. Results are naive datetimes.
