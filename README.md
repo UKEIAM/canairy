@@ -29,6 +29,7 @@ Supported data sources:
 | `canairy.mv`   | [LUNG Mecklenburg-Vorpommern](https://umweltportal.mv-regierung.de/lung/lume/stationswerte) (LUME, MV) | Mecklenburg-Vorpommern, hourly values |
 | `canairy.ni`   | [Lufthygienisches Überwachungssystem Niedersachsen](https://www.luen-ni.de) (LÜN, NI)         | Niedersachsen, hourly, last 30 days only |
 | `canairy.nrw`  | [LANUK Nordrhein-Westfalen](https://luftqualitaet.nrw.de) (NRW)                               | NRW, hourly from 2020, daily/monthly/yearly from 2010 |
+| `canairy.eea`  | [European Environment Agency](https://www.eea.europa.eu) downloads API (Parquet files; needs the `eea` extra) | Europe, hourly values of the current year (dataset E2a) |
 
 More federal-state networks are planned; the [survey of German air-quality APIs](https://ukeiam.github.io/canairy/apis/)
 covers what each state offers. The [documentation](https://ukeiam.github.io/canairy/)
@@ -38,7 +39,7 @@ describes every client in detail, including its findings and limitations.
 
 - One client class per data source with typed `get_*` methods
 - Responses parsed into pydantic models with real `datetime`s
-- Built-in HTTP caching ([hishel](https://hishel.com)), rate limiting (120 requests/min per API host; cache hits don't count) and retries with exponential backoff
+- Built-in HTTP caching ([hishel](https://hishel.com)), rate limiting (120 requests/min per API host by default, more for hosts known to tolerate it; cache hits don't count) and retries with exponential backoff
 - `aq-downloader` command for bulk downloads of UBA data
 
 ## Installation
@@ -48,6 +49,8 @@ pip install canairy
 # or
 uv add canairy
 ```
+
+The EEA client reads Parquet files and needs the optional `pyarrow` dependency: `pip install 'canairy[eea]'`.
 
 Requires Python 3.12 or newer (tested on 3.12–3.15).
 
@@ -399,7 +402,7 @@ uv run ruff check src tests
 uv run mypy src
 
 # offline tests only
-uv run pytest --ignore=tests/hh/test_hh_client.py --ignore=tests/be/test_be_client.py --ignore=tests/by/test_by_client.py --ignore=tests/hb/test_hb_client.py --ignore=tests/mv/test_mv_client.py --ignore=tests/ni/test_ni_client.py --ignore=tests/nrw/test_nrw_client.py --ignore-glob='tests/uba/test_get_*.py'
+uv run pytest --ignore=tests/hh/test_hh_client.py --ignore=tests/be/test_be_client.py --ignore=tests/by/test_by_client.py --ignore=tests/hb/test_hb_client.py --ignore=tests/mv/test_mv_client.py --ignore=tests/ni/test_ni_client.py --ignore=tests/eea/test_eea_client.py --ignore=tests/nrw/test_nrw_client.py --ignore-glob='tests/uba/test_get_*.py'
 ```
 
 ## License

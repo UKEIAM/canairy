@@ -45,6 +45,7 @@ jobs:
           --ignore=tests/mv/test_mv_client.py
           --ignore=tests/ni/test_ni_client.py
           --ignore=tests/nrw/test_nrw_client.py
+          --ignore=tests/eea/test_eea_client.py
           --ignore-glob='tests/uba/test_get_*.py'
         env:
           COVERAGE_FILE: .coverage.offline-${{ matrix.python-version }}
@@ -74,6 +75,7 @@ jobs:
           tests/mv/test_mv_client.py
           tests/ni/test_ni_client.py
           tests/nrw/test_nrw_client.py
+          tests/eea/test_eea_client.py
           tests/uba/test_get_*.py
         env:
           COVERAGE_FILE: .coverage.integration

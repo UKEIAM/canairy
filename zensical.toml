@@ -19,6 +19,7 @@ nav = [
     { "Mecklenburg-Vorpommern (MV)" = "apis/mv.md" },
     { "Niedersachsen (NI)" = "apis/ni.md" },
     { "Nordrhein-Westfalen (NRW)" = "apis/nrw.md" },
+    { "European Environment Agency (EEA)" = "apis/eea.md" },
   ] },
   { "HTTP behaviour" = "http.md" },
   { "Bulk download" = "downloader.md" },

@@ -9,6 +9,42 @@
 
 This page holds the findings. Everything below was measured on 2026-12-14.
 
+## Usage
+
+```python
+from datetime import datetime
+
+from canairy.eea import EEAClient
+
+eea = EEAClient(cache=False)
+
+# One request per pollutant; the date range hardly filters the listing.
+files = eea.get_file_urls(["DE"], ["NO2"], dataset=1)
+ref = next(f for f in files if f.station == "DEBB021")
+
+first = eea.read_file(ref.url, start=datetime(2026, 12, 13), end=datetime(2026, 12, 14))
+for obs in first.observations[:2]:
+    print(obs.end, obs.value, obs.validity, obs.is_placeholder)
+
+# Next time, ask only for changes: a 304 returns no rows and parses nothing.
+again = eea.read_file(ref.url, etag=first.etag, last_modified=first.last_modified)
+print(again.modified)  # False while the file is unchanged
+```
+
+| Method | Endpoint | Returns |
+|---|---|---|
+| `get_countries()` | `GET /Country` | `list[EEACountry]` |
+| `get_pollutants()` | `GET /Pollutant` | `list[EEAPollutant]` |
+| `get_summary(countries, pollutants, dataset, start, end)` | `POST /DownloadSummary` | `EEASummary` (files, MB) |
+| `get_file_urls(countries, pollutants, dataset, start, end)` | `POST /ParquetFile/urls` | `list[EEAFileRef]` |
+| `read_file(url, etag=, last_modified=, start=, end=)` | `GET` on the blob host | `EEAFileResult` |
+
+Reading files needs `pyarrow`: `pip install 'canairy[eea]'`; the other methods work without it.
+`read_file` never uses the cache (`cache` only applies to the API host) and returns
+`EEAObservation`s with aware CET datetimes, `value` as `float` (`None` for placeholders),
+`validity`, `verification` and `is_placeholder`. A range keeps only intervals completely inside
+it; naive datetimes are Europe/Berlin. Rows come oldest first.
+
 ## Findings
 
 ### API

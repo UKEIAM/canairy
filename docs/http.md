@@ -72,6 +72,8 @@ NI have not been probed on purpose (MV refused connections once).
 - Dropped connections (`RemoteProtocolError`, also while reading the body) are retried for all
   clients.
 - The UBA client also retries HTTP 429 and 5xx; other 4xx raise `HTTPStatusError` at once.
+- The EEA client retries 429 and 5xx on the Parquet file hosts, and 429, 502, 503 and 504 on the
+  API host (its 500 means a malformed request).
 - Up to 8 attempts with exponential backoff (`2**i` seconds). Once they are exhausted, the last
   error is raised or the last response returned.
 - Timeouts (60 s) and connect errors are not retried.
