@@ -320,7 +320,9 @@ A Docker image for the downloader lives in [`downloader/`](https://github.com/UK
   directory for as long as the servers allow: 5 minutes for HH and BE and 3 hours
   for UBA, measurements included. Repeated calls within that time don't hit the API.
   Other files in `.cache/hishel/`, left by canairy versions before the switch to hishel 2.0,
-  are no longer read and can be deleted.
+  are no longer read and can be deleted. To always get fresh data, construct a client with
+  `cache=False`, e.g. `HHClient(cache=False)`: nothing is cached or written to `.cache/`, every
+  call counts against the rate limit, and requests carry `Cache-Control: no-cache`.
 - **UBA**
   - `get_measures` needs a station; query one station at a time.
   - The API counts hours 1–24; `canairy` converts to regular 0–23 `datetime`s for you.

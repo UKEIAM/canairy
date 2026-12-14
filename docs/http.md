@@ -30,6 +30,24 @@ canairy versions before the switch to hishel 2.0, are no longer read and can be 
 `canairy` keeps hishel's `rfc=True`: hishel 2.0's default ignores `Cache-Control` and caches
 every GET forever.
 
+## Disabling the cache
+
+Every client takes a keyword-only `cache` argument (default `True`):
+
+```python
+from canairy.hh import HHClient
+
+client = HHClient(cache=False)
+```
+
+With `cache=False`:
+
+- the cache layer is left out of the transport stack, so every call reaches the server and
+  nothing is read from or written to `.cache/hishel/`;
+- every call counts against the rate limit (120 requests per 60 seconds per host);
+- every request carries `Cache-Control: no-cache`, which asks proxies and CDNs between you and
+  the server to revalidate. canairy has not verified that each server honors it.
+
 ## Rate limiting
 
 At most 120 requests per 60 seconds (sliding window) **per API host, process-wide**. Each data
