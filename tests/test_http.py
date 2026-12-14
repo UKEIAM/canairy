@@ -188,3 +188,43 @@ def test_retries_count_against_the_limit(clock):
     mock, calls = make_flaky(2)
     get(build_transport(mock))
     assert len(limiter_for("example.org")._stamps) == len(calls) == 3
+
+
+# Cache switch
+
+URL = "https://example.org/x"
+
+
+def test_cache_on_serves_repeat_from_cache(serve):
+    calls = serve()
+    client = _http.build_client()
+    client.get(URL)
+    client.get(URL)
+    assert len(calls) == 1
+    assert "cache-control" not in calls[0].headers
+
+
+def test_cache_off_hits_server_every_time(serve):
+    calls = serve()
+    client = _http.build_client(cache=False)
+    client.get(URL)
+    client.get(URL)
+    assert len(calls) == 2
+
+
+def test_cache_off_sends_no_cache_header(serve):
+    calls = serve()
+    _http.build_client(cache=False).get(URL)
+    assert [c.headers["cache-control"] for c in calls] == ["no-cache"]
+
+
+def test_cache_off_writes_no_cache_files(serve, tmp_path):
+    serve()
+    _http.build_client(cache=False).get(URL)
+    assert not (tmp_path / ".cache").exists()
+
+
+def test_cache_off_keeps_retries(serve):
+    calls = serve(failures=1)
+    assert _http.build_client(cache=False).get(URL).status_code == 200
+    assert len(calls) == 2

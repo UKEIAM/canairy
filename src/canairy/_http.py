@@ -5,7 +5,8 @@ Transport stack (outermost first)::
     httpx2.Client → CacheTransport → RetryTransport → RateLimitTransport → HTTPTransport
 
 The limiter sits below the cache, so cache hits do not count against the
-budget, and below the retry layer, so every retry does.
+budget, and below the retry layer, so every retry does. With ``cache=False``
+the cache layer is left out.
 """
 
 import logging
@@ -151,15 +152,27 @@ def build_transport(
     return RetryTransport(RateLimitTransport(inner), retry_statuses)
 
 
-def build_client(retry_statuses: frozenset[int] = frozenset()) -> httpx2.Client:
+def build_client(
+    retry_statuses: frozenset[int] = frozenset(), *, cache: bool = True
+) -> httpx2.Client:
     """Build a caching, rate-limited, retrying client.
 
     ``rfc=True`` keeps RFC 9111 semantics: hishel 2.0's default ignores
     ``Cache-Control`` and caches every GET forever. Because an explicit
     transport is passed, proxies from ``HTTP(S)_PROXY`` bypass this stack.
+
+    ``cache=False`` leaves out the cache layer, so every call reaches the
+    server and nothing is written to ``.cache/``. It also sends
+    ``Cache-Control: no-cache`` to ask proxies and CDNs to revalidate; servers
+    are not verified to honor that.
     """
-    transport = CacheTransport(
-        next_transport=build_transport(httpx2.HTTPTransport(), retry_statuses),
-        rfc=True,
+    transport = build_transport(httpx2.HTTPTransport(), retry_statuses)
+    if not cache:
+        return httpx2.Client(
+            timeout=60,
+            transport=transport,
+            headers={"Cache-Control": "no-cache"},
+        )
+    return httpx2.Client(
+        timeout=60, transport=CacheTransport(next_transport=transport, rfc=True)
     )
-    return httpx2.Client(timeout=60, transport=transport)
