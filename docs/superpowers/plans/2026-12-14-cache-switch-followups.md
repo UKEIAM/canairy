@@ -46,7 +46,7 @@
 **Files:**
 - Modify: `docs/apis/hb.md:80`, `docs/apis/hh.md:122-123`, `docs/apis/uba.md:170-171`, `docs/apis/ni.md:90-91`
 
-- [ ] **Step 1: Edit** each caching sentence to end with a pointer, wording yours, same sentence shape in all four, linking `../http.md#disabling-the-cache`: e.g. "Pass `cache=False` to the client to always fetch fresh data (see [Disabling the cache](../http.md#disabling-the-cache))." HB, HH and NI keep their existing facts; UBA keeps "3 hours".
+- [ ] **Step 1: Edit** each caching sentence to end with a pointer, wording yours, same sentence shape in all four, linking `../http.md#disabling-the-cache`: e.g. "Pass `cache=False` to the client to always fetch fresh data (see Disabling the cache)", where "Disabling the cache" is a link to that URL.
 - [ ] **Step 2: Run** `uv run --group docs zensical build --strict`; expected "No issues found". `git diff --stat` shows only those four files plus nothing under `docs/apis/{by,mv,nrw,be}.md`.
 - [ ] **Step 3: Run the offline suite** from `CLAUDE.md`; expected all PASS.
 - [ ] **Step 4: Commit** `docs: point the cache notes of HB, HH, UBA and NI to cache=False`.

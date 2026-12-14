@@ -88,4 +88,5 @@ Not every station measures every component (e.g. 20 of 28 stations measure ozone
   (`active_to` empty); 88 of these have no data at all in UBA and `DENI071` Barbis-Verkehr
   ended in 2019.
 - **Caching:** the server sends `ETag`/`Last-Modified` but no `Cache-Control`; the cache keeps
-  the file for a few minutes (heuristic freshness).
+  the file for a few minutes (heuristic freshness). Pass `cache=False` to the client to always
+  fetch fresh data (see [Disabling the cache](../http.md#disabling-the-cache)).

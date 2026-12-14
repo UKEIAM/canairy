@@ -120,7 +120,8 @@ holds 745 (hourly) or 366 (daily) timestamps.
   components (2026-12-09), about one hour ahead of the [UBA API](uba.md#timeliness).
 - Each call sends a single GET; all endpoints answer with a content length.
 - Only dropped connections are retried; the API has no retry statuses. Responses are cached
-  for 5 minutes (see [HTTP behaviour](../http.md)).
+  for 5 minutes (see [HTTP behaviour](../http.md)). Pass `cache=False` to the client to always
+  fetch fresh data (see [Disabling the cache](../http.md#disabling-the-cache)).
 
 ## The luftmessnetz software
 

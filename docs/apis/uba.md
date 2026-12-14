@@ -168,6 +168,7 @@ the end of the interval. For the latest values of a state, prefer its own client
   `"setting …"`) and are regrouped into nested models.
 - **Retries**: besides dropped connections, HTTP 429 and 5xx are retried with backoff; other
   4xx raise `HTTPStatusError` immediately. Responses are cached for 3 hours (see
-  [HTTP behaviour](../http.md)).
+  [HTTP behaviour](../http.md)). Pass `cache=False` to the client to always fetch fresh data
+  (see [Disabling the cache](../http.md#disabling-the-cache)).
 - **Schleswig-Holstein** has no API of its own; its open-data portal links to old UBA URLs.
   Use this client for SH.

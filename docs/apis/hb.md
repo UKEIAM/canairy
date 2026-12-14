@@ -77,5 +77,5 @@ date: daily rows are labelled with the date, and the server silently drops the f
   exist on the website but are not exposed or probed.
 - **Errors:** an unknown period answers HTTP 400 (HTML), an unknown station 404; both raise
   `httpx2.HTTPStatusError`.
-- **Caching:** `Cache-Control: max-age=300`, so responses are cached for 5 minutes.
+- **Caching:** `Cache-Control: max-age=300`, so responses are cached for 5 minutes. Pass `cache=False` to the client to always fetch fresh data (see [Disabling the cache](../http.md#disabling-the-cache)).
 - **Missing values:** a 1-year query of DEHB001 NO₂ had 120 of 8761 hours empty.
